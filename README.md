@@ -40,6 +40,7 @@ docker compose up -d --build
 
 | Command | Alias Prefix | Deskripsi |
 |---|---|---|
+| `/join` | `v!j`, `v!summon` | Masuk ke Voice Channel tanpa memutar musik (+ prompt Yes/No 24/7) |
 | `/play <query/url>` | `v!p` | Putar link YouTube/Spotify atau cari lagu (#1) |
 | `/playnext <query/url>` | `v!pn` | Sisipkan lagu tepat setelah lagu yang sedang diputar |
 | `/search <query>` | `v!search` | Pilih dari 5 hasil pencarian teratas |

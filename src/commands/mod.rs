@@ -21,6 +21,7 @@ pub type Context<'a> = poise::Context<'a, Arc<AppState>, Error>;
 #[must_use]
 pub fn all() -> Vec<poise::Command<Arc<AppState>, Error>> {
     vec![
+        music::join(),
         music::play(),
         music::playnext(),
         music::search(),

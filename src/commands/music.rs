@@ -11,6 +11,57 @@ use crate::i18n::{format_duration, format_progress_bar, Lang};
 use crate::media::parser::ytdlp_search;
 use crate::player::{EnqueueOutcome, LoopMode};
 
+/// Join your current voice channel without playing music (`v!j`).
+#[poise::command(slash_command, prefix_command, aliases("j", "summon"))]
+pub async fn join(ctx: Context<'_>) -> Result<(), Error> {
+    let Some(caller) = require_music_access(ctx, true, false).await? else {
+        return Ok(());
+    };
+    let Some(user_vc) = caller.user_vc else {
+        return Ok(());
+    };
+
+    ctx.defer().await?;
+
+    let state = ctx.data();
+    if let Err(err_msg) = state
+        .ensure_voice_join(
+            ctx.serenity_context(),
+            caller.guild_id,
+            user_vc,
+            ctx.channel_id(),
+            caller.lang,
+        )
+        .await
+    {
+        send_transient_error(ctx, &err_msg).await?;
+        return Ok(());
+    }
+
+    {
+        let player = state.guild_player(caller.guild_id);
+        player.lock().await.auto_leave = false;
+    }
+
+    ctx.say(match caller.lang {
+        Lang::En => format!("👋 Joined <#{user_vc}> (24/7 standby)."),
+        Lang::Id => format!("👋 Masuk ke <#{user_vc}> (standby 24/7)."),
+    })
+    .await?;
+
+    state
+        .post_standalone_autoleave_prompt(
+            ctx.serenity_context().http.clone(),
+            caller.guild_id,
+            ctx.channel_id(),
+            ctx.author().id,
+            caller.lang,
+        )
+        .await;
+
+    Ok(())
+}
+
 /// Play a YouTube/Spotify link or search by song name (`v!p`).
 #[poise::command(slash_command, prefix_command, aliases("p"))]
 pub async fn play(
