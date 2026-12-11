@@ -1,6 +1,7 @@
 //! Shared Poise context type, error-reply helper (ephemeral slash / auto-delete prefix), and command registry.
 
 pub mod admin;
+pub mod help;
 #[allow(unreachable_code)]
 pub mod music;
 
@@ -43,6 +44,7 @@ pub fn all() -> Vec<poise::Command<Arc<AppState>, Error>> {
         admin::lang(),
         admin::role(),
         admin::bot(),
+        help::help(),
     ]
 }
 

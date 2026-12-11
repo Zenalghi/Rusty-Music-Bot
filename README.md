@@ -32,7 +32,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-👉 **Panduan lengkap langkah demi langkah** (Discord Developer Portal, `Message Content Intent`, Invite URL, Spotify API, Windows, Linux `systemd`, Docker, dan Troubleshooting) tersedia di **[docs/setup-guide.md](./docs/setup-guide.md)**.
+👉 **Panduan lengkap setup & deployment** tersedia di **[docs/setup-guide.md](./docs/setup-guide.md)**.  
+👉 **Daftar lengkap seluruh command, alias, tombol & fungsinya** tersedia di **[docs/commands.md](./docs/commands.md)** (atau ketik **`/help`** langsung di Discord).
 
 ---
 
@@ -52,10 +53,12 @@ docker compose up -d --build
 | `/remove` / `/clear` / `/removedupes` | `v!rm`, `v!c`, `v!rd` | Kelola antrian lagu |
 | `/role` / `/lang` / `/announce` | `v!role`, `v!lang`, `v!announce` | Pengaturan Admin per-server |
 | `/bot <status\|reload\|update_ytdlp\|shutdown>` | `v!bot` | Maintenance khusus Bot Owner |
+| `/help [command]` | `v!h` | Lihat seluruh daftar command & fungsinya langsung di Discord |
 
 ---
 
 ## Dokumentasi Proyek
+- [Daftar Lengkap Command & Fungsinya](./docs/commands.md)
 - [Panduan Setup & Deployment](./docs/setup-guide.md)
 - [Final PRD & Technical Architecture](./docs/final-prd.md)
 - [Raw PRD (Draft Awal)](./docs/raw-prd.md)
