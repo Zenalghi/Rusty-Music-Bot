@@ -1,94 +1,96 @@
-# Daftar Lengkap Command & Fungsinya (`dc-bot`)
+🌐 **Language:** **English** | [Bahasa Indonesia](./id/commands.md)
 
-Bot ini mendukung sistem **Hybrid Command**, sehingga hampir semua perintah dapat dipanggil melalui:
-- **Slash Command:** `/play ...`
-- **Prefix Command:** `v!play ...` *(prefix default `v!`, bisa diubah di `.env` via `BOT_PREFIX`)*
+# Complete Command Reference — Rusty Music Bot (`dc-bot`)
 
-Dokumentasi ringkas yang sama juga tersedia langsung di dalam Discord lewat **`/help`** atau **`v!h`** (serta **`/help <nama_command>`** untuk detail 1 command).
+This bot uses a **Hybrid Command** framework, so nearly every command works via both:
+- **Slash Commands:** `/play ...`
+- **Prefix Commands:** `v!play ...` *(default prefix `v!`, configurable via `BOT_PREFIX` in `.env`)*
 
----
-
-## Ringkasan Hak Akses (RBAC)
-1. **Member dengan DJ Role** *(diset lewat `/role` atau `DEFAULT_ALLOWED_ROLE_ID`)*: Boleh memakai semua command **Voice & Playback** serta **Queue & Smart Radio**. Untuk kontrol playback/tombol saat bot berada di VC, user wajib berada di **Voice Channel yang sama** dengan bot.
-2. **Administrator / Manage Server**: Otomatis punya akses penuh (termasuk mengatur `/role`, `/lang`, `/announce`) tanpa harus punya DJ Role.
-3. **Bot Owner** *(`BOT_OWNER_ID` di `.env`)*: Bypass penuh semua pembatasan + akses eksklusif ke command `/bot`.
-4. **Semua Member**: Boleh menjalankan `/help`.
+A concise version of this guide is also built directly into Discord via **`/help`** or **`v!h`** (and **`/help <command>`** for detailed help on any single command).
 
 ---
 
-## 1. Voice & Pemutaran Musik
+## Access Control (RBAC) Summary
+1. **DJ Role Members** *(configured via `/role` or `DEFAULT_ALLOWED_ROLE_ID`)*: Can use all **Voice & Playback** and **Queue & Smart Radio** commands. Non-admin members must be in the **same Voice Channel** as the bot to control active playback or click player buttons.
+2. **Administrator / Manage Server**: Automatically granted full access (including `/role`, `/lang`, `/announce`) without needing a DJ role.
+3. **Bot Owner** *(`BOT_OWNER_ID` in `.env`)*: Full bypass of all checks plus exclusive access to `/bot` maintenance commands.
+4. **Everyone**: Can run `/help`.
 
-| Slash Command | Alias Prefix | Akses | Fungsi & Cara Pakai |
+---
+
+## 1. Voice & Music Playback
+
+| Slash Command | Prefix Aliases | Access | Description & Behavior |
 |---|---|---|---|
-| `/join` | `v!j`, `v!summon` | DJ Role | Masuk ke Voice Channel Anda saat ini **tanpa memutar musik apa pun** (standby 24/7) lalu memunculkan prompt **Yes / No** auto-leave. |
-| `/play <query/url>` | `v!p` | DJ Role | Memutar link **YouTube** (video, YT Music, Shorts, Playlist, Live), link **Spotify** (Track, Playlist, Album, Artist, Podcast via audio YouTube), atau mencari judul lagu (otomatis pilih hasil #1). Jika lagu sedang berjalan, lagu baru masuk ke akhir antrian; flag auto-leave di-reset ke `No` (24/7) dan prompt konfirmasi baru dimunculkan. |
-| `/playnext <query/url>` | `v!pn`, `v!playtop` | DJ Role | Sama seperti `/play`, tetapi menyelipkan lagu/playlist **tepat setelah lagu yang sedang diputar** (posisi teratas antrian). |
-| `/search <query>` | `v!search` | DJ Role | Mencari lagu di YouTube dan menampilkan **5 hasil teratas** dengan tombol `1`–`5` agar Anda bisa memilih sebelum diputar. |
-| `/pause` | `v!pa` | DJ Role *(same VC)* | Menjeda pemutaran lagu yang sedang berjalan. |
-| `/resume` | `v!r` | DJ Role *(same VC)* | Melanjutkan lagu yang sedang dijeda. |
-| `/skip` | `v!s` | DJ Role *(same VC)* | Melewati lagu saat ini dan memutar lagu berikutnya di antrian (atau memuat lagu Smart Radio jika aktif). |
-| `/stop` | `v!st` | DJ Role *(same VC)* | Menghentikan musik dan mengosongkan antrian, **tetapi tetap stay 24/7 di Voice Channel** (kecuali prompt auto-leave sempat diset ke `Yes`). |
-| `/leave` | `v!dc`, `v!disconnect` | DJ Role *(same VC)* | Mengosongkan antrian, membatalkan auto-rejoin sesi ini, dan langsung mengeluarkan bot dari Voice Channel. |
+| `/join` | `v!j`, `v!summon` | DJ Role | Joins your current Voice Channel **without playing music** (24/7 standby) and shows the **Yes / No** auto-leave prompt. |
+| `/play <query/url>` | `v!p` | DJ Role | Plays or enqueues a **YouTube** link (video, YT Music, Shorts, Playlist, Live), **Spotify** link (Track, Playlist, Album, Artist, Podcast via YouTube audio), or search query (top #1 result). Resets auto-leave to `No` (24/7) and posts a fresh confirmation prompt when adding tracks. |
+| `/playnext <query/url>` | `v!pn`, `v!playtop` | DJ Role | Same as `/play`, but inserts the track/playlist **immediately after the current song**. |
+| `/search <query>` | `v!search` | DJ Role | Searches YouTube and shows the **top 5 results** with interactive buttons `1`–`5` so you can pick before playing. |
+| `/pause` | `v!pa` | DJ Role *(same VC)* | Pauses the currently playing track. |
+| `/resume` | `v!r` | DJ Role *(same VC)* | Resumes a paused track. |
+| `/skip` | `v!s` | DJ Role *(same VC)* | Skips the current track and advances to the next queued song (or Smart Radio if enabled). |
+| `/stop` | `v!st` | DJ Role *(same VC)* | Stops playback and clears the queue **while staying 24/7 in the Voice Channel** (unless auto-leave was armed with `Yes`). |
+| `/leave` | `v!dc`, `v!disconnect` | DJ Role *(same VC)* | Clears the queue, clears restart auto-rejoin state, and disconnects from the Voice Channel immediately. |
 
 ---
 
-## 2. Antrian, Loop, Smart Radio & Audio
+## 2. Queue, Loop, Smart Radio & Audio
 
-| Slash Command | Alias Prefix | Akses | Fungsi & Cara Pakai |
+| Slash Command | Prefix Aliases | Access | Description & Behavior |
 |---|---|---|---|
-| `/queue` | `v!q` | DJ Role | Menampilkan lagu yang sedang diputar, hingga 15 lagu berikutnya di antrian, serta status **Loop**, **Smart Shuffle**, dan **Auto-Leave**. |
-| `/nowplaying` | `v!np` | DJ Role | Menampilkan detail lagu yang sedang diputar lengkap dengan **progress bar durasi** (`01:20 ▬▬▬🔘▬▬▬▬ 03:45`). |
-| `/loop [off\|track\|queue]` | `v!l` | DJ Role *(same VC)* | Mengatur mode pengulangan: `off` (mati), `track` (ulang 1 lagu terus), `queue` (ulang seluruh antrian). Jika argumen dikosongkan, mode akan berputar otomatis. |
-| `/shuffle` | `v!sh` | DJ Role *(same VC)* | Jika antrian berisi `>= 2` lagu, mengacak urutan antrian. Jika antrian **kosong** (saat sedang memutar lagu), otomatis mencari & mengacak **10 lagu populer se-genre** ala YouTube Music Mix ke dalam antrian. |
-| `/autoplay [on\|off]` | `v!ap`, `v!radio` | DJ Role *(same VC)* | Mengaktifkan/mematikan mode **Smart Radio Shuffle** secara terus-menerus. Ketika aktif dan antrian habis (dengan `auto_leave = false`), bot otomatis mencari batch 10 lagu populer/viral se-genre dari YouTube Music Mix tanpa mengulang lagu yang baru diputar. |
-| `/remove <nomor>` | `v!rm` | DJ Role *(same VC)* | Menghapus 1 lagu dari antrian berdasarkan nomor urutnya (mulai dari `1`). |
-| `/clear` | `v!c` | DJ Role *(same VC)* | Menghapus semua lagu di antrian mendatang tanpa menghentikan lagu yang sedang berputar. |
-| `/removedupes` | `v!rd` | DJ Role *(same VC)* | Menghapus lagu duplikat di dalam antrian (mempertahankan kemunculan pertama). |
-| `/volume <1-150>` | `v!vol` | DJ Role *(same VC)* | Mengatur persentase volume bot (`1`–`150%`). *Default nonaktif (`ENABLE_VOLUME=false`) demi konsumsi CPU paling hemat via Opus passthrough.* |
+| `/queue` | `v!q` | DJ Role | Displays the current track, up to 15 upcoming songs, plus **Loop**, **Smart Shuffle**, and **Auto-Leave** status. |
+| `/nowplaying` | `v!np` | DJ Role | Shows the active track with a live **playback progress bar** (`01:20 ▬▬▬🔘▬▬▬▬ 03:45`). |
+| `/loop [off\|track\|queue]` | `v!l` | DJ Role *(same VC)* | Sets repeat mode: `off`, `track` (repeat current song), or `queue` (repeat full queue). Omit the argument to cycle modes. |
+| `/shuffle` | `v!sh` | DJ Role *(same VC)* | Shuffles queued tracks when `>= 2` are queued; if the queue is **empty** while a song plays, fetches and shuffles **10 popular same-genre tracks** via YouTube Music Mix. |
+| `/autoplay [on\|off]` | `v!ap`, `v!radio` | DJ Role *(same VC)* | Toggles continuous **Smart Radio Shuffle**. When enabled and the queue empties (with `auto_leave = false`), automatically queues batches of 10 popular/viral same-genre tracks from YouTube Music Mix while avoiding recent history. |
+| `/remove <position>` | `v!rm` | DJ Role *(same VC)* | Removes a single track from the queue by its 1-based position. |
+| `/clear` | `v!c` | DJ Role *(same VC)* | Clears all upcoming tracks without stopping the current song. |
+| `/removedupes` | `v!rd` | DJ Role *(same VC)* | Removes duplicate tracks from the queue, keeping the first occurrence. |
+| `/volume <1-150>` | `v!vol` | DJ Role *(same VC)* | Adjusts bot volume (`1`–`150%`). *Disabled by default (`ENABLE_VOLUME=false`) for lowest CPU via Opus passthrough.* |
 
 ---
 
-## 3. Pengaturan Server (Admin)
+## 3. Server Admin Settings
 
-| Slash Command | Alias Prefix | Akses | Fungsi & Cara Pakai |
+| Slash Command | Prefix Aliases | Access | Description & Behavior |
 |---|---|---|---|
-| `/announce <on\|off>` | `v!announce` | Admin / Manage Server | Mengaktifkan atau mematikan pesan otomatis `Started playing` di chat setiap kali berganti lagu. |
-| `/lang <en\|id>` | `v!lang` | Admin / Manage Server | Mengganti bahasa balasan bot khusus untuk server ini (`en` = Inggris, `id` = Indonesia). |
-| `/role` | `v!role` | Admin / Manage Server | Melihat daftar DJ Role saat ini. Subcommand: `/role set @Role`, `/role add @Role`, `/role remove @Role`, `/role clear`, `/role list`. |
+| `/announce <on\|off>` | `v!announce` | Admin / Manage Server | Toggles automatic `Started playing` announcements on track transitions. |
+| `/lang <en\|id>` | `v!lang` | Admin / Manage Server | Switches the bot's response language for this server (`en` = English, `id` = Indonesian). |
+| `/role` | `v!role` | Admin / Manage Server | Views configured DJ roles. Subcommands: `/role set @Role`, `/role add @Role`, `/role remove @Role`, `/role clear`, `/role list`. |
 
 ---
 
-## 4. Maintenance Bot Owner
+## 4. Bot Owner Maintenance
 
-*(Hanya bisa dijalankan oleh user dengan ID yang tercantum pada `BOT_OWNER_ID` di `.env`.)*
+*(Restricted to the Discord user ID configured in `BOT_OWNER_ID` in `.env`.)*
 
-| Slash Command | Alias Prefix | Fungsi & Cara Pakai |
+| Slash Command | Prefix Aliases | Description & Behavior |
 |---|---|---|
-| `/bot status` | `v!bot status` | Melihat status online bot, jumlah server, jumlah VC aktif, status volume, dan kapasitas LRU cache. |
-| `/bot reload` | `v!bot reload` | Membersihkan cache cooldown dan mendaftarkan ulang seluruh slash command secara global ke Discord. |
-| `/bot update_ytdlp` | `v!bot update_ytdlp` | Menjalankan `yt-dlp -U` langsung dari Discord untuk memperbarui extractor YouTube tanpa restart bot. |
-| `/bot shutdown` | `v!bot shutdown` | Mematikan proses bot secara bersih (*graceful shutdown*). Jika dijalankan lewat Docker/systemd, supervisor akan otomatis me-restart. |
+| `/bot status` | `v!bot status` | Displays online status, guild count, active voice guild count, volume mode, and LRU cache cap. |
+| `/bot reload` | `v!bot reload` | Clears cooldown state and re-registers all slash commands globally with Discord. |
+| `/bot update_ytdlp` | `v!bot update_ytdlp` | Runs `yt-dlp -U` directly from Discord to update the YouTube extractor without restarting. |
+| `/bot shutdown` | `v!bot shutdown` | Gracefully shuts down all Discord shards (auto-restarted if supervised by Docker/`systemd`). |
 
 ---
 
-## 5. Bantuan
+## 5. Help
 
-| Slash Command | Alias Prefix | Akses | Fungsi & Cara Pakai |
+| Slash Command | Prefix Aliases | Access | Description & Behavior |
 |---|---|---|---|
-| `/help [command]` | `v!h` | Semua Member | Menampilkan ringkasan semua command beserta tombol player, atau informasi lengkap (usage, alias, izin) untuk 1 command tertentu (contoh: `/help play`, `/help shuffle`). |
+| `/help [command]` | `v!h` | Everyone | Displays the full command overview and button guide, or detailed usage, aliases, and permissions for a specific command (e.g., `/help play`, `/help shuffle`). |
 
 ---
 
-## 6. Tombol Interaktif pada Pesan `Started playing`
+## 6. Inline Interactive Buttons on `Started playing`
 
-### Baris 1 — Kontrol Pemutar
-- **`⏯ Pause` / `▶ Resume`:** Menjeda atau melanjutkan lagu aktif.
-- **`⏭ Skip`:** Langsung melewati lagu saat ini ke antrian berikutnya.
-- **`⏹ Stop`:** Menghentikan musik & mengosongkan antrian sambil tetap stay 24/7 di VC.
-- **`🔁 Loop: Off/Track/Queue`:** Mengganti mode pengulangan secara langsung.
-- **`🔀 Shuffle: Off/On`:** Toggle **Smart Radio Shuffle** (default `Off`). Saat diubah ke `On` ketika antrian kosong, bot langsung mengisi 10 lagu populer se-genre ala YouTube Music Radio ke `/queue`.
+### Row 1 — Player Controls
+- **`⏯ Pause` / `▶ Resume`:** Pauses or resumes the active track.
+- **`⏭ Skip`:** Skips immediately to the next track.
+- **`⏹ Stop`:** Stops playback and clears the queue while staying 24/7 in VC.
+- **`🔁 Loop: Off/Track/Queue`:** Cycles repeat mode inline.
+- **`🔀 Shuffle: Off/On`:** Toggles **Smart Radio Shuffle** (default `Off`). Turning it `On` while the queue is empty immediately queues 10 same-genre YouTube Music Radio tracks.
 
-### Baris 2 — Prompt Auto-Leave (`Yes / No`)
-- **`Yes, leave after`:** Bot otomatis keluar dari Voice Channel setelah seluruh lagu/antrian selesai.
-- **`No, stay 24/7` *(atau diabaikan selama 60 detik)*:** Bot tetap standby 24/7 di dalam Voice Channel meskipun antrian lagu habis.
-- *Catatan: Hanya pengirim command `play`/`join`, Admin server, atau Bot Owner yang dapat menekan tombol `Yes` / `No`.*
+### Row 2 — Auto-Leave Prompt (`Yes / No`)
+- **`Yes, leave after`:** Bot leaves the Voice Channel automatically once the queue finishes.
+- **`No, stay 24/7` *(or ignored for 60 seconds)*:** Bot remains connected 24/7 in the Voice Channel even after the queue finishes.
+- *Note: Only the user who invoked `play`/`join`, a server Admin, or the Bot Owner can click `Yes` / `No`.*

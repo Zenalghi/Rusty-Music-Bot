@@ -1,108 +1,96 @@
-# Final PRD & Technical Architecture — Discord Music Bot 24/7 (`dc-bot`)
+🌐 **Language:** **English** | [Bahasa Indonesia](./id/final-prd.md)
 
-> **Status:** Disetujui untuk Implementasi  
-> **Sumber Keputusan:** Disintesis dari [raw-prd.md](./raw-prd.md) dan 85 jawaban pada [list-questions.md](./list-questions.md).
+# Final PRD & Technical Architecture — Rusty Music Bot (`dc-bot`)
 
----
-
-## 1. Ringkasan Eksekutif & Tujuan
-Membangun **Discord Music Bot pribadi** berbasis **Rust** yang sangat ringan, stabil menyala **24/7**, mendukung **2–5 server Discord pribadi** dengan isolasi state & konfigurasi **per-guild**, dapat berjalan di laptop Windows, server Linux (`systemd`), maupun container **Docker** multi-arsitektur (`amd64` & `arm64`).
-
-### Prioritas Utama (Urutan Trade-off)
-1. **Stabilitas 24/7** — Anti-crash, isolasi error per-guild, auto-reconnect, auto-rejoin pasca restart, SQLite WAL crash-safe.
-2. **UX & Tampilan Chat Rapi** — Hybrid command (`/play` & `v!play`), bilingual `en` / `id`, Rich Embed + tombol kontrol interaktif, pembersihan pesan `Started playing` sebelumnya.
-3. **Kemudahan Maintenance & Deployment** — Desain modular bergaya `ponytail` (zero duplicate logic, reuse fungsi semaksimal mungkin), Docker multi-stage, script Windows/Linux, CI/CD GHCR, dokumentasi setup lengkap di `/docs`.
-4. **Keringanan Resource** — Target < 50–100 MB RAM idle, < 200 MB streaming; Opus passthrough (volume software off by default) dan LRU disk cache terbatasi.
+> **Status:** Approved & Implemented  
+> **Discovery Sources:** Synthesized from [raw-prd.md](./raw-prd.md) and 85 answers in [list-questions.md](./list-questions.md) *(original Indonesian discovery logs)*.
 
 ---
 
-## 2. Spesifikasi Perilaku 24/7 & Voice Session (Per-Guild)
+## 1. Executive Summary & Goals
+Build a lightweight, personal **Rust Discord Music Bot** capable of running **24/7** across **2–5 private Discord servers** with isolated **per-guild** state and configuration, deployable on Windows laptops, Linux servers (`systemd`), and multi-arch **Docker** containers (`amd64` & `arm64`).
 
-### 2.1 Mode Standby 24/7 & Idle
-- **Default Standby:** Ketika antrian habis dan flag `auto_leave = false`, bot **tetap berada di Voice Channel (VC)** meskipun tidak ada manusia di dalam VC (true 24/7).
-- **Self-Deafen:** Bot selalu masuk VC dalam kondisi *self-deafen*.
-- **Pengingat Queue Kosong & Idle Ambient/Lofi:**
-  - Ketika seluruh antrian selesai dan `auto_leave = false`, bot mengirim **1x pengingat** bahwa antrian kosong.
-  - Jika bot tetap idle selama **> 5 menit** (`IDLE_AMBIENT_DELAY_SECS=300`) dan `IDLE_AMBIENT_URL` dikonfigurasi (atau diaktifkan di server), bot otomatis memutar audio ambient/lofi secara tenang (tanpa spam chat `Started playing`) hingga ada request `/play` baru yang langsung menggantikannya.
-- **Auto-Reconnect:** Koneksi Gateway & Voice WebSocket otomatis melakukan reconnect dengan exponential backoff bila jaringan terputus sementara.
-
-### 2.2 Restart, Kick, Move & Konflik VC
-- **Bot Restart / Reboot:** State sesi VC terakhir (Guild ID, Channel ID, Text Channel ID, Track & posisi terakhir) disimpan di SQLite WAL. Saat bot menyala kembali, bot otomatis melakukan **auto-rejoin** ke VC terakhir dan melanjutkan track yang terputus jika memungkinkan.
-- **Di-Kick / Disconnect Manual oleh Moderator:** Bersihkan antrian guild tersebut, reset `auto_leave = false`, hentikan tracking auto-rejoin untuk sesi itu, dan kirim notifikasi ke text channel terakhir.
-- **Dipindah (Drag/Move) oleh Moderator:** Bot mengikuti VC baru tanpa menghentikan queue dan memperbarui VC standby 24/7 di SQLite.
-- **Konflik Pemanggilan dari VC Berbeda:** Baik saat bot sedang **memutar musik** maupun saat **idle standby** di VC A, jika user di VC B memanggil `play`, bot **menolak** dan meminta user bergabung ke VC A atau menjalankan `leave` terlebih dahulu.
+### Trade-Off Priorities (Ordered)
+1. **24/7 Stability** — Crash resilience, per-guild error isolation, exponential-backoff reconnect, restart auto-rejoin, SQLite WAL crash-safety.
+2. **Clean Chat UX** — Hybrid commands (`/play` & `v!play`), bilingual `en` / `id`, Rich Embeds + inline buttons, automatic cleanup of prior `Started playing` messages.
+3. **Maintainability & Deployment** — Lean `ponytail`-style modular design (zero duplicate logic, maximum helper reuse), multi-stage Docker, Windows/Linux scripts, GHCR CI/CD, full docs in `/docs`.
+4. **Low Resource Footprint** — Target < 50–100 MB idle RAM, < 200 MB streaming; Opus passthrough (software volume disabled by default) and bounded LRU disk cache.
 
 ---
 
-## 3. Command Interface, UX Chat & Prompt Auto-Leave
+## 2. 24/7 Voice Session Behavior (Per-Guild)
 
-### 3.1 Hybrid Commands & Bahasa
-- **Hybrid:** Mendukung penuh Slash (`/play`) dan Prefix (`v!play`, default prefix dari `BOT_PREFIX=v!`, statis via `.env`/config).
-- **Prefix Aliases:** `v!p` (`play`), `v!pn` (`playnext`), `v!s` (`skip`), `v!q` (`queue`), `v!np` (`nowplaying`), `v!dc` (`leave`), `v!pa` (`pause`), `v!r` (`resume`), `v!st` (`stop`), `v!l` (`loop`), `v!sh` (`shuffle`), `v!rm` (`remove`), `v!c` (`clear`), `v!rd` (`removedupes`).
-- **Multi-Bahasa (`en` / `id`):** Default `en`, dapat diubah per server lewat `/lang <en|id>`.
+### 2.1 24/7 Standby & Idle Handling
+- **Default Standby:** When the queue empties and `auto_leave = false`, the bot **remains in the Voice Channel (VC)** even if zero humans are present (true 24/7).
+- **Self-Deafen:** Always self-deafens upon joining a VC.
+- **Queue Empty Reminder & Idle Ambient/Lofi:**
+  - Sends a single reminder when the queue finishes with `auto_leave = false`.
+  - If idle for **> 5 minutes** (`IDLE_AMBIENT_DELAY_SECS=300`) and `IDLE_AMBIENT_URL` is configured, quietly starts an ambient/lofi stream without spamming `Started playing` until replaced by a new `/play`.
+- **Auto-Reconnect:** Automatic Gateway and Voice reconnection with exponential backoff on transient network drops.
 
-### 3.2 Format Pesan Utama & Tombol Interaktif
-- **Belum masuk VC:** Membalas tepat `You are not in a voice channel` (saat `en`) atau versi `id` jika diset `id` (catatan: slash pakai *ephemeral*, prefix balas di channel dan auto-delete setelah 12 detik).
-- **Mulai Memutar Lagu (`Started playing`):**
-  - Menggunakan **Rich Embed** agar rapi tanpa OG link preview liar.
-  - Memuat teks/judul link Markdown: `Started playing [Nama Musik](Link Asli)`, cover thumbnail, durasi, dan info requester.
-  - Saat lagu berpindah otomatis, bot mengirim embed baru dan **otomatis menghapus pesan `Started playing` sebelumnya** (dapat di-toggle lewat `/announce on|off`).
-  - Jika sedang memutar lagu lalu ada `play` baru: lagu masuk antrian dan membalas `Added to queue [Nama Musik](Link)`.
-- **2 Baris Tombol di Bawah Pesan `Started playing`:**
-  - **Baris 1 (Kontrol Pemutar):** `⏯ Pause/Resume`, `⏭ Skip`, `⏹ Stop`, `🔁 Loop`
-  - **Baris 2 (Prompt Auto-Leave):** Teks pertanyaan kreatif **dipilih acak** sesuai bahasa aktif (`en` / `id`) + tombol **`Yes`** dan **`No`**.
-- **Aturan Prompt Auto-Leave:**
-  - Muncul saat memulai musik dari idle **dan** ketika lagu baru ditambahkan (memastikan konfirmasi selalu segar).
-  - Setiap ada lagu baru ditambahkan via `play`, flag `auto_leave` otomatis **di-reset ke `No` (stay 24/7)** dan prompt baru dimunculkan.
-  - **Timeout 60 detik:** Jika tidak diklik dalam 60 detik, dianggap `No` (tetap stay 24/7) dan tombol `Yes`/`No` di-disable/dihapus.
-  - **Saat diklik `Yes` atau `No`:** Pesan di-edit menampilkan konfirmasi pilihan terbaru, dan tombol `Yes`/`No` di-disable/dihapus.
-  - **Hak klik tombol `Yes`/`No`:** Hanya user yang mengirim `play` tersebut, Administrator/Manage Server, atau Bot Owner (dan harus di VC yang sama untuk non-Admin).
+### 2.2 Restart, Kick, Move & VC Conflicts
+- **Bot Restart / Reboot:** Active voice state (Guild ID, Channel ID, Text Channel ID, last track & playback position) is stored in SQLite WAL. On boot, the bot **auto-rejoins** the last VC and resumes the interrupted track when possible.
+- **Manual Moderator Kick / Disconnect:** Clears that guild's queue, resets `auto_leave = false`, removes its restart-recovery record, and notifies the last text channel.
+- **Manual Moderator Drag / Move:** Follows the new VC without interrupting the queue and persists the new standby VC ID in SQLite.
+- **Different-VC Conflict:** Whether actively playing or idle-standby in VC A, a `play` or `join` request from VC B is rejected with instructions to join VC A or run `leave` first.
 
 ---
 
-## 4. Sumber Musik, Pencarian & Audio Engine
+## 3. Command Interface, Chat UX & Auto-Leave Prompt
 
-### 4.1 YouTube & Spotify
-- **YouTube (`yt-dlp`):** Mendukung video standar, `youtu.be`, `music.youtube.com`, Shorts, Playlist, dan Live Stream.
+### 3.1 Hybrid Commands & Languages
+- **Hybrid:** Supports Slash (`/play`) and Prefix (`v!play`, static prefix via `BOT_PREFIX=v!` in `.env`).
+- **Prefix Aliases:** `v!j` (`join`), `v!p` (`play`), `v!pn` (`playnext`), `v!s` (`skip`), `v!q` (`queue`), `v!np` (`nowplaying`), `v!dc` (`leave`), `v!pa` (`pause`), `v!r` (`resume`), `v!st` (`stop`), `v!l` (`loop`), `v!sh` (`shuffle`), `v!ap`/`v!radio` (`autoplay`), `v!rm` (`remove`), `v!c` (`clear`), `v!rd` (`removedupes`), `v!vol` (`volume`), `v!h` (`help`).
+- **Bilingual (`en` / `id`):** Defaults to `en`, configurable per server via `/lang <en|id>`.
+
+### 3.2 Message Formatting & Interactive Buttons
+- **Not in VC:** Replies with `You are not in a voice channel` (ephemeral for slash, auto-deleted after 12s for prefix).
+- **Now Playing (`Started playing`):**
+  - Uses a **Rich Embed** (`Started playing [Title](Original URL)`, cover thumbnail, duration, requester) to avoid raw OG preview clutter.
+  - Deletes the previous `Started playing` message on track changes (toggleable via `/announce on|off`).
+  - Enqueueing while playing replies with `Added to queue [Title](URL)`.
+- **Two Button Rows:**
+  - **Row 1 (Player Controls):** `⏯ Pause/Resume`, `⏭ Skip`, `⏹ Stop`, `🔁 Loop`, `🔀 Shuffle` (default `Off`; toggles Smart Radio).
+  - **Row 2 (Auto-Leave Prompt):** Randomized creative prompt in the active language (`en` / `id`) + **`Yes`** and **`No`** buttons.
+- **Auto-Leave Prompt Rules:**
+  - Appears when starting playback from idle, on `/join`, and when adding new tracks mid-session (resetting `auto_leave` back to `No` / stay 24/7).
+  - **60s Timeout:** Ignored prompts default to `No` (stay 24/7) and disable/clear the auto-leave buttons.
+  - **On Click:** Edits the message with the confirmed state and disables/removes the auto-leave buttons.
+  - **Button Authorization:** Restricted to the original requester, Server Admins, or Bot Owner (and same VC for non-Admins).
+
+---
+
+## 4. Music Sources, Smart Radio & Audio Engine
+
+### 4.1 YouTube, Spotify & Smart Shuffle
+- **YouTube (`yt-dlp`):** Standard videos, `youtu.be`, `music.youtube.com`, Shorts, Playlists, Live Streams.
 - **Spotify (Hybrid Resolver):**
-  - Jika `SPOTIFY_CLIENT_ID` & `SPOTIFY_CLIENT_SECRET` tersedia di `.env`, gunakan **Spotify Web API** (`Client Credentials`) untuk mengambil metadata akurat (Track, Playlist, Album, Artist Top Tracks, Podcast Episode).
-  - Jika tidak tersedia / gagal, fallback ke metadata embed/page scraper Spotify.
-  - Audio diputar dari pencarian YouTube dengan prioritas **YouTube Music / Topic / Official Audio** sambil tetap menampilkan judul & link asli Spotify di chat.
-- **Pencarian Kata Kunci:** `/play <teks>` langsung memutar hasil #1; `/search <teks>` menampilkan 5 pilihan teratas untuk dipilih user.
-- **Playlist Besar:** Lagu #1 langsung di-resolve & diputar segera; sisa track dimuat bertahap (*lazy/async*) di background hingga batas `MAX_PLAYLIST_TRACKS` (default `100`).
-- **Ketahanan & Batas:**
-  - Mendukung opsional `YTDLP_COOKIES_FILE` & `YTDLP_EXTRA_ARGS` di `.env` untuk mengantisipasi bot-check di VPS.
-  - Track private/region-locked/error dikirim pesan singkat di chat lalu otomatis skip ke lagu berikutnya.
-  - Batas durasi maksimal per track via `MAX_TRACK_DURATION_SECS` (default `7200` / 2 jam; `0` = tanpa batas).
-  - Duplikat diperbolehkan di queue, tersedia `/removedupes`.
+  - Uses official **Spotify Web API** (`Client Credentials`) when `SPOTIFY_CLIENT_ID` & `SPOTIFY_CLIENT_SECRET` are set in `.env` (Tracks, Playlists, Albums, Artist Top Tracks, Podcast Episodes).
+  - Falls back to public Spotify embed JSON extraction when credentials are omitted.
+  - Resolves audio via YouTube Music / Topic / Official Audio searches while displaying original Spotify titles & links.
+- **Smart Shuffle Radio:** Uses YouTube Music's `RDAMVM` Mix playlist seeded from the active track to queue 10 popular same-genre tracks (including cross-language matches), excluding a rolling 60-item recent history.
+- **Keyword Search & Large Playlists:** `/play <text>` auto-picks #1; `/search <text>` shows 5 interactive picks. Large playlists start track #1 immediately and load remaining tracks up to `MAX_PLAYLIST_TRACKS` (`100`).
+- **Resilience & Limits:** Optional `YTDLP_COOKIES_FILE` & `YTDLP_EXTRA_ARGS`, auto-skip on private/unavailable tracks, configurable `MAX_TRACK_DURATION_SECS` (`7200`), and `/removedupes`.
 
-### 4.2 Kontrol Queue, Bitrate & Cache
-- **Daftar Command Lengkap:** `play`, `playnext`, `search`, `pause`, `resume`, `skip`, `stop` (berhenti & clear queue, tetap stay di VC kecuali auto-leave), `leave` (keluar VC langsung), `queue`, `nowplaying` (dengan *progress bar* `01:20 ▬▬▬🔘▬▬▬▬ 03:45`), `loop` (`Off`/`Track`/`Queue`), `shuffle`, `remove`, `clear`, `removedupes`, `announce`, `lang`, `role`, `bot` (owner only), dan `volume` (hanya aktif bila `ENABLE_VOLUME=true`, **off by default** untuk efisiensi CPU).
-- **Audio Engine:** `serenity` (0.12) + `poise` (0.6) + `songbird` (0.6 + DAVE) + `symphonia` (0.5) + `yt-dlp` + `ffmpeg`, target bitrate 96–128 kbps Opus.
-- **LRU Disk Cache (`./cache/`):** Track audio yang sudah diunduh disimpan sementara hingga batas `AUDIO_CACHE_MAX_MB` (default `512 MB`), otomatis menghapus file terlama (LRU) ketika penuh agar mode `loop` tidak boros bandwidth/CPU.
+### 4.2 Controls, Bitrate & Cache
+- **Audio Engine:** `serenity` (0.12) + `poise` (0.6) + `songbird` (0.6 + DAVE E2EE) + `symphonia` (0.5) + `yt-dlp` + `ffmpeg`, targeting 96–128 kbps Opus.
+- **Volume:** Disabled by default (`ENABLE_VOLUME=false`) to preserve zero-decode Opus passthrough.
+- **LRU Disk Cache (`./cache/`):** Bounded cache (default `512 MB`) populated asynchronously so looped/replayed tracks avoid re-downloading.
 
 ---
 
-## 5. Role-Based Access Control (RBAC) & Keamanan
-- **Model Role:** 1 Role DJ/Music per guild (dapat diset via `.env` fallback `DEFAULT_ALLOWED_ROLE_ID` maupun diubah dinamis dengan `/role set|add|remove|clear|list`).
-- **Bypass Penuh:** `Administrator`, `Manage Server`, dan `BOT_OWNER_ID` (`.env`) selalu mendapat akses penuh tanpa cooldown.
-- **Command Khusus Owner:** `/bot status`, `/bot reload`, `/bot update-ytdlp`, `/bot shutdown`.
-- **Cakupan Kunci:** Semua command musik & interaksi tombol dilindungi pemeriksaan Role. Jika ditolak, tampilkan 1 dari 4 variasi pesan penolakan sesuai bahasa (`en`/`id`).
-- **Same-VC Guard:** User non-Admin dengan Role DJ wajib berada di VC yang **sama** dengan bot untuk kontrol playback & tombol (`"You must be in the same voice channel as the bot."`).
-- **Cooldown:** 3 detik per user pada command musik.
-- **Keamanan Input:** Subprocess `yt-dlp` & `ffmpeg` dipanggil dengan argument array (tanpa shell interpolation) untuk mencegah command injection.
+## 5. Role-Based Access Control (RBAC) & Security
+- **Role Model:** Configured DJ roles per guild (`.env` fallback `DEFAULT_ALLOWED_ROLE_ID` + dynamic `/role set|add|remove|clear|list`).
+- **Full Bypass:** `Administrator`, `Manage Server`, and `BOT_OWNER_ID` (`.env`) bypass role & cooldown checks.
+- **Owner Maintenance:** `/bot status`, `/bot reload`, `/bot update_ytdlp`, `/bot shutdown`.
+- **Same-VC Guard & Cooldown:** Non-admin DJ members must share the bot's VC (`"You must be in the same voice channel as the bot."`), with a 3s per-user cooldown and 4 randomized refusal messages (`en`/`id`).
+- **Subprocess Safety:** `yt-dlp` and `ffmpeg` are invoked via argument arrays with no shell interpolation.
 
 ---
 
-## 6. Arsitektur Teknis, Storage, Observability & Deployment
-- **Storage:** **SQLite embedded (`rusqlite` dengan `bundled` + WAL mode)** di `./data/bot.db` untuk menyimpan konfigurasi per-guild (`allowed_role_ids`, `language`, `announce_enabled`) dan state 24/7 (`last_vc_id`, `last_text_channel_id`, `last_track_json`, `was_connected`).
-- **Healthcheck HTTP:** Endpoint ringan `GET /health` via `tokio::net::TcpListener` pada `HEALTH_PORT` (default `8080`) mengembalikan JSON `200 OK` + status koneksi Discord & jumlah guild aktif.
-- **Logging & Alert:** `tracing` + `tracing-subscriber` + `tracing-appender` menulis log ke `stdout` dan rotating log harian di `./logs/`, disertai hook alert error kritis ke DM Bot Owner (jika `BOT_OWNER_ID` diisi).
-- **Rich Presence:** Status Discord bervariasi otomatis saat memutar lagu (`Listening to <Judul>`) dan berotasi kreatif saat standby idle 24/7.
-- **Isolasi Error:** Error playback/resolver diisolasi per-guild agar tidak menjatuhkan guild lain maupun proses utama; didukung supervisor Docker `restart: unless-stopped` & Linux `systemd`.
-- **Deployment & CI/CD:**
-  - Native Windows: `scripts/start-windows.ps1` & `scripts/start-windows.bat`
-  - Linux Server: `deploy/dc-bot.service` (`systemd`)
-  - Docker: Multi-stage `Dockerfile` (multi-arch `linux/amd64`, `linux/arm64`), `docker-compose.yml`, `.dockerignore`
-  - GitHub Actions: `.github/workflows/ci-docker.yml` (`cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, dan build/push image ke GHCR).
-  - Dokumentasi lengkap di `docs/setup-guide.md` & `README.md` (Discord Developer Portal, `Message Content Intent`, OAuth2 Invite URL, Spotify API, Windows/Linux/Docker, dan troubleshooting).
+## 6. Storage, Observability & Deployment
+- **Storage:** Embedded **SQLite (`rusqlite` bundled + WAL mode)** at `./data/bot.db`.
+- **HTTP Healthcheck:** Lightweight `GET /health` listener on `HEALTH_PORT` (`8080`) returning JSON readiness & active VC count.
+- **Logging & Alerts:** `tracing` to `stdout` + daily rotating log files in `./logs/` + optional critical error DM alerts to `BOT_OWNER_ID`.
+- **Rich Presence:** Dynamic activity updates (`Listening to <Track>`) and varied 24/7 idle status rotation.
+- **Deployment & CI/CD:** Windows (`scripts/start-windows.ps1` & `.bat`), Linux (`deploy/dc-bot.service`), multi-stage multi-arch `Dockerfile` (`amd64`/`arm64`) + `docker-compose.yml`, and `.github/workflows/ci-docker.yml` (fmt, clippy, test, GHCR image publish).

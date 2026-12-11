@@ -1,65 +1,168 @@
-# Discord Music Bot 24/7 (Rust)
+<div align="center">
 
-Bot musik Discord pribadi berbasis **Rust** (`serenity` + `poise` + `songbird`) yang ringan dan dirancang untuk menyala **24/7** di Windows, Linux (`systemd`), maupun **Docker** (`amd64` / `arm64`).
+# 🎵 Rusty Music Bot — 24/7 Discord Music Bot
 
-Berbeda dengan bot musik publik yang otomatis keluar saat antrian kosong, bot ini **tetap standby di voice channel 24/7 secara default** dan menampilkan tombol interaktif **Yes / No** agar pengguna dapat memilih apakah bot harus keluar setelah lagu/playlist selesai.
+**Lightweight • True 24/7 Standby • YouTube & Spotify Hybrid • Smart Radio Shuffle • Role-Based Access Control**
+
+🌐 **Language:** **English** | [Bahasa Indonesia](./README.id.md)
+
+[![Rust](https://img.shields.io/badge/Rust-1.81%2B-orange?logo=rust)](https://www.rust-lang.org/)
+[![Serenity + Poise](https://img.shields.io/badge/Discord-Serenity%200.12%20%2B%20Poise%200.6-5865F2?logo=discord&logoColor=white)](https://github.com/serenity-rs/poise)
+[![Songbird + DAVE](https://img.shields.io/badge/Voice-Songbird%200.6%20%2B%20DAVE%20E2EE-1DB954)](https://github.com/serenity-rs/songbird)
+[![Docker Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](./Dockerfile)
+[![SQLite WAL](https://img.shields.io/badge/Storage-SQLite%20WAL-003B57?logo=sqlite&logoColor=white)](./src/storage.rs)
+
+[Setup Guide](./docs/setup-guide.md) • [Command Reference](./docs/commands.md) • [Architecture & PRD](./docs/final-prd.md)
+
+</div>
 
 ---
 
-## Fitur Utama
-- **24/7 True Standby & Auto-Rejoin:** Tetap di voice channel meski kosong, otomatis *self-deafen*, *auto-reconnect* saat jaringan terputus, dan *auto-rejoin* + resume lagu pasca restart melalui SQLite WAL.
-- **Hybrid Commands (`en` / `id`):** Mendukung `/play` dan prefix `v!play` beserta alias (`v!p`, `v!pn`, `v!s`, `v!q`, `v!np`, `v!dc`, `v!l`, `v!sh`, `v!rd`, dll).
-- **YouTube & Spotify Hybrid:** Mendukung link & playlist YouTube, pencarian kata kunci (`/play` & `/search`), serta link Spotify (Track, Playlist, Album, Artist, Podcast) melalui Spotify API atau embed fallback dengan audio dari YouTube Music/Official Audio.
-- **Prompt Auto-Leave Interaktif & Kontrol Inline:** Rich Embed `Started playing [Nama](Link)` dengan 2 baris tombol (`⏯`, `⏭`, `⏹`, `🔁` dan `Yes` / `No` auto-leave timeout 60 detik).
-- **Role-Based Access Control (RBAC):** Pembatasan akses per server (`/role set|add|remove|list`), same-VC guard, cooldown 3 detik, admin bypass, dan command khusus Bot Owner (`/bot status|reload|update_ytdlp|shutdown`).
-- **Hemat Resource & Operasional Siap Pakai:** Opus passthrough (volume software nonaktif by default), bounded LRU disk cache (`512 MB`), HTTP `GET /health`, daily rotating log, dan CI/CD multi-arch GHCR.
+## Why Rusty Music Bot?
+
+Most public Discord music bots automatically leave the voice channel as soon as the queue ends. **Rusty Music Bot** is built for private servers to **stay connected 24/7 in your voice channel by default**, with minimal CPU and memory overhead in **Rust**—running smoothly on a Windows laptop, a Linux server (`systemd`), or **Docker**.
+
+Whenever music starts (or when calling `/join`), the bot displays an interactive **Yes / No** prompt:
+- Click **`Yes`** → the bot automatically leaves after the current track or queue ends.
+- Click **`No`** or **ignore it (60s timeout)** → the bot remains in the voice channel **24/7**.
+
+---
+
+## Core Flow
+
+```mermaid
+flowchart LR
+    U["User: /play, v!p, or /join"] --> R{"Has DJ Role / Admin?"}
+    R -- No --> D["Reject (Access Denied)"]
+    R -- Yes --> V{"User in a Voice Channel?"}
+    V -- No --> NV["Reply: You are not in a voice channel"]
+    V -- Yes --> J["Join VC (Self-Deafen + DAVE E2EE)"]
+    J --> P["Play Music + Rich Embed + 2 Button Rows"]
+    P --> Q{"Auto-Leave Prompt (60s)"}
+    Q -- "Click [Yes]" --> L["Leave automatically when queue finishes"]
+    Q -- "Click [No] / Ignored" --> S["Stay 24/7 in Voice Channel"]
+    S --> SR{"Smart Shuffle On?"}
+    SR -- Yes --> RM["Fetch 10 same-genre tracks via YouTube Music Mix"]
+    SR -- No --> ID["Send 1x reminder (+ optional Ambient > 5 min idle)"]
+```
+
+---
+
+## Key Features
+
+### 🔊 24/7 True Standby & Resilience
+- **Always-On Presence:** Stays in the voice channel 24/7 even when no human listeners remain.
+- **DAVE Voice Encryption:** Built on `songbird` 0.6 (`davey`) for Discord's mandatory end-to-end encrypted voice protocol.
+- **Auto-Rejoin & Resume After Restart:** Persists the active voice channel and last track in **SQLite WAL** (`./data/bot.db`) to rejoin automatically on startup.
+- **Moderator-Aware:** Follows when dragged/moved to another VC, or clears the queue and notifies chat when manually kicked.
+- **Optional Idle Ambient:** If `IDLE_AMBIENT_URL` is set in `.env`, quietly starts an ambient/lofi stream after > 5 minutes of idle time.
+
+### 🎶 YouTube, Spotify Hybrid & Smart Radio Shuffle
+- **Full YouTube Support:** Standard videos, `youtu.be`, `music.youtube.com`, Shorts, Live Streams, interactive `/search` (top 5 results), and lazy-loaded large playlists.
+- **Hybrid Spotify Resolver:** Supports Tracks, Playlists, Albums, Artist Top Tracks, and Podcast Episodes—uses the **Spotify Web API** when credentials are set in `.env`, falling back to public embed metadata extraction when unconfigured, and streams matched audio from YouTube Music / Official Audio.
+- **Smart Shuffle Radio (`🔀 Shuffle` / `/autoplay`):** Powered by **YouTube Music Mix (`RDAMVM`)** to queue popular/viral same-genre tracks (including cross-language matches) automatically while avoiding recent history repeats.
+
+### 🎛️ Hybrid UX, Bilingual & Inline Controls
+- **Hybrid Commands (`en` / `id`):** Full support for Slash (`/play`) and Prefix (`v!play`, `v!p`, `v!j`, `v!s`, `v!q`, `v!np`, `v!dc`, etc.), plus an integrated `/help` command.
+- **Rich Embed & Two Button Rows:**
+  - Row 1: `⏯ Pause/Resume` • `⏭ Skip` • `⏹ Stop` *(stays 24/7)* • `🔁 Loop` • `🔀 Shuffle`
+  - Row 2: `Yes, leave after` • `No, stay 24/7`
+- **Clean Channels:** Automatically deletes previous `Started playing` messages on track transitions (`/announce on|off`), uses ephemeral replies for slash errors, and auto-deletes prefix errors after 12 seconds.
+
+### 🛡️ Role-Based Access Control (RBAC) & Efficiency
+- **Per-Guild Isolation (2–5 Private Servers):** DJ roles (`/role`), language (`/lang`), and announcements (`/announce`) are stored independently per guild.
+- **Same-VC Guard & Bypass:** DJ role members must be in the same voice channel as the bot to control playback; `Administrator`, `Manage Server`, and `BOT_OWNER_ID` bypass all restrictions.
+- **Low CPU & Bandwidth:** Software volume is disabled by default (`ENABLE_VOLUME=false`) for zero-decode Opus passthrough, paired with a **bounded LRU disk cache** (default `512 MB` in `./cache/`).
+- **Production-Ready Observability:** Lightweight `GET /health` endpoint, daily rotating logs in `./logs/`, Owner DM critical alerts, and GitHub Actions CI + multi-arch GHCR Docker builds.
 
 ---
 
 ## Quick Start
 
+### Option 1 — Docker Compose (Recommended for 24/7 Linux/VPS)
+
+```bash
+cp .env.example .env
+# Edit .env and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker compose up -d --build
+curl http://127.0.0.1:8080/health
+```
+
+### Option 2 — Windows (Native)
+
+Prerequisites: **Rust (`rustup`)**, **`yt-dlp`**, and **`ffmpeg`**.
+
 ```powershell
-# 1. Salin template konfigurasi dan isi DISCORD_TOKEN
+# 1. Copy configuration template and set DISCORD_TOKEN
 Copy-Item .env.example .env
 
-# 2. Jalankan langsung di Windows (memerlukan rustc/cargo, yt-dlp, ffmpeg)
+# 2. Build & run (or double-click scripts\start-windows.bat)
 .\scripts\start-windows.ps1
 ```
 
-Atau jalankan via Docker Compose (24/7):
-```bash
-cp .env.example .env
-docker compose up -d --build
+### Option 3 — Linux Server (`systemd`)
+
+A ready-to-use service unit is provided at [`deploy/dc-bot.service`](./deploy/dc-bot.service). See **[docs/setup-guide.md](./docs/setup-guide.md)** for full instructions.
+
+---
+
+## Command Summary
+
+> 📖 Full documentation for all 23 commands, subcommands, parameters, and permissions is available in **[docs/commands.md](./docs/commands.md)** or by typing **`/help`** in Discord.
+
+| Category | Commands | Prefix Aliases |
+|---|---|---|
+| **Voice & Playback** | `/join`, `/play`, `/playnext`, `/search`, `/pause`, `/resume`, `/skip`, `/stop`, `/leave` | `v!j`, `v!p`, `v!pn`, `v!pa`, `v!r`, `v!s`, `v!st`, `v!dc` |
+| **Queue & Smart Radio** | `/queue`, `/nowplaying`, `/loop`, `/shuffle`, `/autoplay`, `/remove`, `/clear`, `/removedupes`, `/volume` | `v!q`, `v!np`, `v!l`, `v!sh`, `v!ap`, `v!rm`, `v!c`, `v!rd`, `v!vol` |
+| **Server Admin** | `/role <set\|add\|remove\|clear\|list>`, `/lang <en\|id>`, `/announce <on\|off>` | `v!role`, `v!lang`, `v!announce` |
+| **Bot Owner** | `/bot <status\|reload\|update_ytdlp\|shutdown>` | `v!bot` |
+| **Help** | `/help [command]` | `v!h` |
+
+---
+
+## Project Structure
+
+```text
+rusty-music-bot/
+├── src/
+│   ├── main.rs            # Entrypoint, Poise framework, Songbird init & graceful shutdown
+│   ├── config.rs          # .env configuration loader (redacts secrets in Debug output)
+│   ├── i18n.rs            # Bilingual strings (en/id), randomized prompts & progress bar
+│   ├── storage.rs         # SQLite WAL persistence (per-guild settings & 24/7 auto-rejoin)
+│   ├── rbac.rs            # DJ role checks, Admin/Owner bypass, same-VC & cooldown guards
+│   ├── health.rs          # GET /health HTTP server, daily rotating logs & Owner DM alerts
+│   ├── media/
+│   │   ├── mod.rs         # MediaResolver & TrackRequest
+│   │   ├── parser.rs      # URL classifier, yt-dlp extractor & YouTube Music Mix radio
+│   │   ├── spotify.rs     # Hybrid Spotify Web API + public embed metadata fallback
+│   │   └── cache.rs       # Bounded LRU audio disk cache
+│   ├── player/
+│   │   ├── mod.rs         # Per-guild player state, 24/7 idle timer & voice event handlers
+│   │   └── ui.rs          # Rich Embeds & two-row interactive buttons
+│   └── commands/
+│       ├── mod.rs         # Command registry & shared access guard
+│       ├── music.rs       # Hybrid playback, queue & Smart Radio commands
+│       ├── admin.rs       # Server admin & Bot Owner commands
+│       └── help.rs        # Integrated /help command
+├── docs/
+│   ├── setup-guide.md     # Step-by-step Discord Portal, Spotify & Deployment guide (EN)
+│   ├── commands.md        # Complete command & button reference (EN)
+│   ├── final-prd.md       # Final specification & technical architecture (EN)
+│   ├── id/                # Bahasa Indonesia translations (setup-guide, commands, final-prd)
+│   ├── raw-prd.md         # Initial discovery PRD (ID)
+│   └── list-questions.md  # Discovery questionnaire (ID)
+├── scripts/               # Windows startup scripts (.ps1 / .bat)
+├── deploy/                # Linux systemd unit file
+├── .github/workflows/     # CI (fmt, clippy, test) & multi-arch Docker push to GHCR
+├── Dockerfile             # Multi-stage image (amd64 / arm64)
+├── docker-compose.yml     # 24/7 setup with persistent volumes & healthcheck
+└── .env.example           # Environment variables template
 ```
 
-👉 **Panduan lengkap setup & deployment** tersedia di **[docs/setup-guide.md](./docs/setup-guide.md)**.  
-👉 **Daftar lengkap seluruh command, alias, tombol & fungsinya** tersedia di **[docs/commands.md](./docs/commands.md)** (atau ketik **`/help`** langsung di Discord).
-
 ---
 
-## Daftar Command Utama
-
-| Command | Alias Prefix | Deskripsi |
-|---|---|---|
-| `/join` | `v!j`, `v!summon` | Masuk ke Voice Channel tanpa memutar musik (+ prompt Yes/No 24/7) |
-| `/play <query/url>` | `v!p` | Putar link YouTube/Spotify atau cari lagu (#1) |
-| `/playnext <query/url>` | `v!pn` | Sisipkan lagu tepat setelah lagu yang sedang diputar |
-| `/search <query>` | `v!search` | Pilih dari 5 hasil pencarian teratas |
-| `/pause` / `/resume` | `v!pa` / `v!r` | Jeda / lanjutkan musik |
-| `/skip` / `/stop` / `/leave` | `v!s` / `v!st` / `v!dc` | Skip lagu / stop tanpa keluar / keluar VC |
-| `/queue` / `/nowplaying` | `v!q` / `v!np` | Lihat antrian / progress bar lagu aktif |
-| `/loop [off\|track\|queue]` | `v!l` | Atur mode pengulangan |
-| `/shuffle` / `/autoplay` | `v!sh` / `v!ap`, `v!radio` | Acak antrian atau isi otomatis lagu populer se-genre ala YouTube Music Radio |
-| `/remove` / `/clear` / `/removedupes` | `v!rm`, `v!c`, `v!rd` | Kelola antrian lagu |
-| `/role` / `/lang` / `/announce` | `v!role`, `v!lang`, `v!announce` | Pengaturan Admin per-server |
-| `/bot <status\|reload\|update_ytdlp\|shutdown>` | `v!bot` | Maintenance khusus Bot Owner |
-| `/help [command]` | `v!h` | Lihat seluruh daftar command & fungsinya langsung di Discord |
-
----
-
-## Dokumentasi Proyek
-- [Daftar Lengkap Command & Fungsinya](./docs/commands.md)
-- [Panduan Setup & Deployment](./docs/setup-guide.md)
-- [Final PRD & Technical Architecture](./docs/final-prd.md)
-- [Raw PRD (Draft Awal)](./docs/raw-prd.md)
-- [Discovery Questions](./docs/list-questions.md)
+## Documentation
+- **[Setup & Deployment Guide](./docs/setup-guide.md)** — Discord Developer Portal walkthrough (`General Information` → `Installation` → `Bot` → `OAuth2`), DJ Role permissions, Spotify API, Docker, and VPS setup.
+- **[Command Reference](./docs/commands.md)** — Complete list of commands, parameters, aliases, permissions, and inline buttons.
+- **[Final PRD & Technical Architecture](./docs/final-prd.md)** — Architecture decisions, voice state lifecycle, and design constraints.

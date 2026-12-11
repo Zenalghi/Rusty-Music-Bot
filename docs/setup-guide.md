@@ -1,73 +1,75 @@
-# Panduan Setup & Deployment Lengkap (`dc-bot`)
+🌐 **Language:** **English** | [Bahasa Indonesia](./id/setup-guide.md)
 
-Panduan ini disusun langkah demi langkah agar Anda (atau pengguna lain yang melakukan clone repository ini) dapat membuat aplikasi bot di Discord Developer Portal, mengundang bot ke server, mengatur Role DJ, serta menjalankan bot di **Windows**, **Linux (`systemd`)**, atau **Docker**.
+# Complete Setup & Deployment Guide — Rusty Music Bot (`dc-bot`)
+
+This step-by-step guide walks you through creating the Discord bot application in the Discord Developer Portal, inviting it to your server, configuring DJ roles, and running the bot 24/7 on **Windows**, **Linux (`systemd`)**, or **Docker**.
 
 ---
 
-## 1. Setup Aplikasi di Discord Developer Portal (Berurutan dari Atas ke Bawah)
+## 1. Discord Developer Portal Setup (Top-to-Bottom Order)
 
-Buka [Discord Developer Portal](https://discord.com/developers/applications) dan login dengan akun Discord Anda, lalu ikuti menu sidebar kiri secara berurutan agar tidak perlu bolak-balik:
+Open the [Discord Developer Portal](https://discord.com/developers/applications) and sign in, then follow the left sidebar items from top to bottom so you don't have to jump back and forth:
 
 ### 1.1 General Information
-1. Klik **New Application**, masukkan **Name** (misalnya `Vibe 24/7`), centang persetujuan, lalu klik **Create**.
-2. Di halaman **General Information**:
-   - **Name:** Isi/sesuaikan nama bot yang ingin tampil di Discord.
-   - **Description (Opsional):** Isi deskripsi singkat bot (misalnya `24/7 personal music bot`), atau kosongkan saja.
-   - *(Opsional)* Tambahkan App Icon jika mau, lalu klik **Save Changes** jika ada perubahan.
+1. Click **New Application**, enter a **Name** (e.g., `Rusty Music Bot`), accept the terms, and click **Create**.
+2. Under **General Information**:
+   - **Name:** Customize your bot's display name.
+   - **Description (Optional):** Add a short description (e.g., `24/7 personal music bot`), or leave blank.
+   - *(Optional)* Upload an App Icon, then click **Save Changes** if modified.
 
 ### 1.2 Installation
-1. Buka menu **Installation** di sidebar kiri.
-2. Pada **Installation Contexts**, pastikan **Guild Install** aktif *(karena bot musik harus masuk ke Voice Channel server)*.
-3. Pada **Install Link**, ubah dari `Discord Provided Link` menjadi **`None`**.
-   - *Mengapa penting?* Agar pada langkah berikutnya Anda bisa mematikan **Public Bot** tanpa terkena error `Private application cannot have a default authorization link`.
-4. Klik **Save Changes**.
+1. Open **Installation** in the left sidebar.
+2. Under **Installation Contexts**, keep **Guild Install** enabled *(music bots must join server voice channels)*.
+3. Under **Install Link**, change `Discord Provided Link` to **`None`**.
+   - *Why?* Discord requires **Install Link** to be `None` before you can disable **Public Bot** in the next step; otherwise saving fails with `Private application cannot have a default authorization link`.
+4. Click **Save Changes**.
 
 ### 1.3 Bot
-1. Buka menu **Bot** di sidebar kiri.
-2. **Token:** Klik **Reset Token** (atau **Copy**) untuk menyalin **Bot Token**, lalu simpan ke file `.env` pada `DISCORD_TOKEN=...`. *(Jangan pernah membagikan atau meng-commit token ini.)*
+1. Open **Bot** in the left sidebar.
+2. **Token:** Click **Reset Token** (or **Copy**) to copy your **Bot Token**, and paste it into `.env` as `DISCORD_TOKEN=...`. *(Never share or commit this token.)*
 3. **Authorization Flow:**
-   - ❌ **Public Bot:** **Matikan (`OFF`)** agar orang asing tidak bisa mengundang bot pribadi ini ke server mereka. *(Jika teman/admin lain perlu mengundang bot sendiri ke server lain, Anda boleh menyalakannya dengan `Install Link` default, namun untuk pribadi lebih aman `OFF`.)*
-   - ❌ **Requires OAuth2 Code Grant:** **Matikan (`OFF`)** — bot ini tidak memakai web callback OAuth2; jika dinyalakan, invite link tidak akan berfungsi.
+   - ❌ **Public Bot:** Turn **OFF** so strangers cannot invite your personal bot to their servers. *(Only enable this if other admins need to invite it independently.)*
+   - ❌ **Requires OAuth2 Code Grant:** Keep **OFF** — this bot does not use a web OAuth2 callback; enabling it breaks standard invite links.
 4. **Privileged Gateway Intents:**
-   - ✅ **Message Content Intent:** **Nyalakan (`ON`)** *(wajib agar prefix command seperti `v!play` dapat terbaca oleh bot)*.
-   - *(Opsional)* **Server Members Intent:** Boleh dibiarkan mati atau dinyalakan bila ingin memperluas fitur lookup member.
-5. Klik **Save Changes**.
+   - ✅ **Message Content Intent:** Turn **ON** *(required for prefix commands like `v!play`)*.
+   - *(Optional)* **Server Members Intent:** Leave off or enable if you later extend member lookup features.
+5. Click **Save Changes**.
 
 ---
 
-## 2. Mengundang Bot ke Server Discord (`OAuth2 → URL Generator`)
+## 2. Inviting the Bot to Your Server (`OAuth2 → URL Generator`)
 
-1. Buka menu **OAuth2 → URL Generator** di sidebar kiri.
-2. Pada **SCOPES**, centang:
+1. Open **OAuth2 → URL Generator** in the left sidebar.
+2. Under **SCOPES**, select:
    - ✅ `bot`
-   - ✅ `applications.commands` *(wajib agar slash command `/play` muncul)*
-3. Pada **BOT PERMISSIONS**, centang izin berikut:
+   - ✅ `applications.commands` *(required for slash commands like `/play`)*
+3. Under **BOT PERMISSIONS**, select:
    - **General:** `View Channels`
-   - **Text:** `Send Messages`, `Embed Links`, `Read Message History`, `Manage Messages` *(untuk auto-hapus pesan `Started playing` sebelumnya)*
+   - **Text:** `Send Messages`, `Embed Links`, `Read Message History`, `Manage Messages` *(used to auto-delete previous `Started playing` announcements)*
    - **Voice:** `Connect`, `Speak`, `Use Voice Activity`
-4. Copy **Generated URL** di bagian paling bawah, buka di browser, lalu pilih server Discord pribadi Anda dan klik **Authorize**.
+4. Copy the **Generated URL** at the bottom, open it in your browser, select your private Discord server, and click **Authorize**.
 
 ---
 
-## 3. Mendapatkan Bot Owner ID & Role ID
+## 3. Finding Your Bot Owner ID & DJ Role ID
 
-1. Di aplikasi Discord Anda, buka **User Settings → Advanced**, lalu aktifkan **Developer Mode**.
-2. **Bot Owner ID:** Klik kanan profil Discord Anda sendiri → **Copy User ID** → masukkan ke `.env` pada `BOT_OWNER_ID=...`.
-3. **DJ Role ID (opsional via `.env` atau langsung lewat command):**
-   - **Permission Role DJ di Discord:** Role DJ **tidak memerlukan permission khusus apa pun** di *Server Settings → Roles* (cukup biarkan default/kosong—pengecekan dilakukan langsung berdasarkan Role ID oleh bot, bukan dari permission Discord). Member cukup punya izin dasar dari `@everyone` untuk masuk Voice Channel (`Connect`) dan kirim pesan/command (`Send Messages` & `Use Application Commands`).
-   - Cara 1 (via command): Masuk ke server, lalu ketik `/role set @NamaRole` (bisa langsung oleh Administrator server atau Bot Owner).
-   - Cara 2 (via `.env`): Klik kanan Role di **Server Settings → Roles** → **Copy Role ID** → masukkan ke `DEFAULT_ALLOWED_ROLE_ID=...`.
+1. In Discord, open **User Settings → Advanced** and enable **Developer Mode**.
+2. **Bot Owner ID:** Right-click your own Discord profile → **Copy User ID** → paste into `.env` as `BOT_OWNER_ID=...`.
+3. **DJ Role ID (optional via `.env` or set directly in Discord):**
+   - **Discord Permissions for the DJ Role:** The DJ role **does not require any special Discord permissions** under *Server Settings → Roles* (you may leave all permission toggles default/off—the bot checks the Role ID directly in code). Members only need standard `@everyone` permissions to enter voice channels (`Connect`) and send messages/commands (`Send Messages` & `Use Application Commands`).
+   - Option 1 (via command): Inside your server, run `/role set @RoleName` (available to Server Admins and Bot Owner).
+   - Option 2 (via `.env`): Right-click the role under **Server Settings → Roles** → **Copy Role ID** → set `DEFAULT_ALLOWED_ROLE_ID=...`.
 
 ---
 
-## 4. (Opsional) Konfigurasi Spotify Developer API
+## 4. (Optional) Spotify Developer API Setup
 
-Bot ini memakai mode **Hybrid** untuk Spotify:
-- **Tanpa API Key:** Bot tetap bisa memutar track dan playlist Spotify melalui ekstraksi metadata embed publik.
-- **Dengan Spotify API (Direkomendasikan untuk playlist besar >100 lagu):**
-  1. Buka [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) → **Create app**.
-  2. Isi nama & redirect URI apa saja (misal `http://localhost:8888/callback`), centang **Web API**.
-  3. Masuk ke **Settings** aplikasi, salin **Client ID** dan **Client Secret** ke `.env`:
+The bot uses a **Hybrid** Spotify resolver:
+- **Without API Keys:** Single tracks and playlists still work via public Spotify embed metadata extraction.
+- **With Spotify API (Recommended for large playlists > 100 tracks):**
+  1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) → **Create app**.
+  2. Enter any app name and redirect URI (e.g. `http://localhost:8888/callback`), and check **Web API**.
+  3. Open **Settings**, copy **Client ID** and **Client Secret**, and add them to `.env`:
      ```env
      SPOTIFY_CLIENT_ID=...
      SPOTIFY_CLIENT_SECRET=...
@@ -75,45 +77,45 @@ Bot ini memakai mode **Hybrid** untuk Spotify:
 
 ---
 
-## 5. Menjalankan di Windows (Native)
+## 5. Running on Windows (Native)
 
-### Prasyarat
-- **Rust (`rustup` / `cargo`)**, **FFmpeg**, dan **`yt-dlp`** sudah terpasang di PATH.
-- Jika belum terpasang, Anda dapat menginstalnya via `winget`:
+### Prerequisites
+- **Rust (`rustup` / `cargo`)**, **FFmpeg**, and **`yt-dlp`** available on your `PATH`.
+- Install them quickly via `winget`:
   ```powershell
   winget install Rustlang.Rustup yt-dlp.yt-dlp Gyan.FFmpeg
   ```
-- Salin `.env.example` menjadi `.env` dan isi `DISCORD_TOKEN`:
+- Copy `.env.example` to `.env` and fill in `DISCORD_TOKEN`:
   ```powershell
   Copy-Item .env.example .env
   ```
 
-### Menjalankan Bot
-Jalankan salah satu:
-- Klik dua kali `scripts\start-windows.bat`, **atau**
-- Lewat PowerShell:
+### Start the Bot
+Run any of the following:
+- Double-click `scripts\start-windows.bat`, **or**
+- From PowerShell:
   ```powershell
   .\scripts\start-windows.ps1
   ```
-- Atau langsung:
+- Or directly:
   ```powershell
   cargo run --release
   ```
 
 ---
 
-## 6. Menjalankan di Docker (Lokal atau VPS Linux)
+## 6. Running with Docker (Local or Linux VPS)
 
-Cocok untuk menyala **24/7** dengan `restart: unless-stopped`, memory limit `256m`, dan healthcheck otomatis.
+Ideal for **24/7** operation with `restart: unless-stopped`, a `256m` memory cap, and built-in healthchecks:
 
 ```bash
 cp .env.example .env
-# Edit .env dan masukkan DISCORD_TOKEN
+# Edit .env and fill in DISCORD_TOKEN
 
 docker compose up -d --build
 ```
 
-Cek log & status kesehatan:
+Check logs and health status:
 ```bash
 docker compose logs -f
 curl http://127.0.0.1:8080/health
@@ -121,19 +123,19 @@ curl http://127.0.0.1:8080/health
 
 ---
 
-## 7. Menjalankan di Linux Server Native (`systemd`)
+## 7. Running Natively on Linux (`systemd`)
 
-1. Build binary release (di server atau lewat CI):
+1. Build the release binary (on the server or via CI):
    ```bash
    cargo build --release
    ```
-2. Install runtime dependencies di Ubuntu/Debian:
+2. Install runtime dependencies on Ubuntu/Debian:
    ```bash
    sudo apt update && sudo apt install -y ffmpeg libopus0 python3 curl
    sudo curl -fSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
    sudo chmod a+rx /usr/local/bin/yt-dlp
    ```
-3. Siapkan direktori `/opt/dc-bot`, salin binary `target/release/dc-bot` dan file `.env` ke sana, lalu aktifkan service:
+3. Prepare `/opt/dc-bot`, copy `target/release/dc-bot` and `.env` there, and enable the service:
    ```bash
    sudo useradd -r -s /bin/false dcbot
    sudo chown -R dcbot:dcbot /opt/dc-bot
@@ -145,13 +147,13 @@ curl http://127.0.0.1:8080/health
 
 ---
 
-## 8. Troubleshooting Umum
+## 8. Troubleshooting
 
-| Masalah | Penyebab & Solusi |
+| Issue | Cause & Solution |
 |---|---|
-| `v!play` tidak merespons, padahal `/play` jalan | **Message Content Intent** belum diaktifkan di Discord Developer Portal → menu **Bot**. |
-| Slash command `/play` belum muncul | Pastikan link invite menyertakan scope `applications.commands`. Tunggu beberapa menit atau jalankan `v!bot reload`. |
-| Error YouTube *"Sign in to confirm you're not a bot"* di VPS | Export cookies YouTube (dari browser mode Incognito yang login akun dummy) ke `cookies.txt`, mount ke container, dan isi `YTDLP_COOKIES_FILE=/app/cookies.txt` di `.env`. |
-| Pemutaran YouTube tiba-tiba gagal setelah beberapa bulan | Extractor YouTube berubah. Jalankan `/bot update_ytdlp` (khusus Bot Owner) atau `yt-dlp -U`. |
-| Error `CMake Error: Could not create named generator Visual Studio 18 2026` atau `CMake < 3.5` saat compile di Windows | Jalankan lewat `scripts\start-windows.ps1`, atau set `$env:CMAKE_GENERATOR="NMake Makefiles"` dan `$env:CMAKE_POLICY_VERSION_MINIMUM="3.5"` di Developer Command Prompt (`vcvars64.bat`), lalu gunakan `--release`. |
-| Suara putus-putus atau tidak terdengar di VC | Pastikan bot punya permission `Connect` + `Speak`, dan firewall VPS mengizinkan trafik UDP keluar untuk Discord Voice. |
+| `v!play` does not respond while `/play` works | **Message Content Intent** is not enabled under Developer Portal → **Bot**. |
+| Slash commands like `/play` don't appear | Ensure `applications.commands` was checked in the OAuth2 invite URL. Wait a few minutes or run `v!bot reload`. |
+| YouTube *"Sign in to confirm you're not a bot"* error on a VPS | Export YouTube cookies (from a clean incognito session) to `cookies.txt`, mount it into the container, and set `YTDLP_COOKIES_FILE=/app/cookies.txt` in `.env`. |
+| YouTube playback breaks after a few months | YouTube changed its extractor. Run `/bot update_ytdlp` (Bot Owner) or `yt-dlp -U`. |
+| `CMake Error: Could not create named generator Visual Studio 18 2026` or `CMake < 3.5` on Windows | Run via `scripts\start-windows.ps1`, or set `$env:CMAKE_GENERATOR="NMake Makefiles"` and `$env:CMAKE_POLICY_VERSION_MINIMUM="3.5"` in a VS Developer Prompt (`vcvars64.bat`) with `--release`. |
+| Choppy or silent audio in VC | Verify the bot has `Connect` + `Speak` permissions and outbound UDP traffic for Discord Voice is allowed on your firewall. |
