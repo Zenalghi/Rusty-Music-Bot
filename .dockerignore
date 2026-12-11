@@ -1,0 +1,15 @@
+target/
+.git/
+.env
+.env.*
+!.env.example
+data/
+cache/
+logs/
+cookies.txt
+*.db
+*.log
+docs/
+scripts/
+deploy/
+.github/

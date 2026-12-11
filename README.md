@@ -1,32 +1,61 @@
 # Discord Music Bot 24/7 (Rust)
 
-> **Status Proyek:** 🚧 **Tahap Discovery & Perencanaan**  
-> README ini bersifat sementara. Panduan instalasi lengkap, konfigurasi `.env`, Docker, dan daftar command akan diperbarui setelah kuesioner discovery selesai diisi dan aplikasi selesai dibangun.
+Bot musik Discord pribadi berbasis **Rust** (`serenity` + `poise` + `songbird`) yang ringan dan dirancang untuk menyala **24/7** di Windows, Linux (`systemd`), maupun **Docker** (`amd64` / `arm64`).
+
+Berbeda dengan bot musik publik yang otomatis keluar saat antrian kosong, bot ini **tetap standby di voice channel 24/7 secara default** dan menampilkan tombol interaktif **Yes / No** agar pengguna dapat memilih apakah bot harus keluar setelah lagu/playlist selesai.
 
 ---
 
-## Tentang Proyek
-Bot musik Discord pribadi berbasis **Rust** yang ringan dan dirancang untuk menyala **24/7** (di laptop Windows, Linux server, maupun Docker).
-
-Berbeda dengan bot musik publik yang otomatis keluar dari *voice channel* saat antrian kosong, bot ini secara default **tetap standby di voice channel 24/7** dan menyediakan prompt interaktif (*Yes/No*) bagi pengguna yang ingin bot keluar otomatis setelah lagu/playlist selesai.
-
-### Rencana Fitur Utama
-- **Ringan & Stabil 24/7:** Dibangun dengan Rust (`serenity` + `poise` + `songbird`) dengan konsumsi RAM/CPU minimal dan *auto-reconnect*.
-- **Hybrid Commands:** Mendukung *slash command* (`/play`) dan *prefix command* (`!play`).
-- **YouTube & Spotify:** Mendukung pemutaran link YouTube dan Spotify (metadata Spotify + audio stream via YouTube).
-- **24/7 Standby + Prompt Auto-Leave:** Tetap stay di voice channel secara default, atau keluar otomatis jika user memilih **Yes** pada prompt setelah lagu dimulai.
-- **Role-Based Access Control (RBAC):** Pembatasan akses voice/musik hanya untuk Role tertentu.
+## Fitur Utama
+- **24/7 True Standby & Auto-Rejoin:** Tetap di voice channel meski kosong, otomatis *self-deafen*, *auto-reconnect* saat jaringan terputus, dan *auto-rejoin* + resume lagu pasca restart melalui SQLite WAL.
+- **Hybrid Commands (`en` / `id`):** Mendukung `/play` dan prefix `v!play` beserta alias (`v!p`, `v!pn`, `v!s`, `v!q`, `v!np`, `v!dc`, `v!l`, `v!sh`, `v!rd`, dll).
+- **YouTube & Spotify Hybrid:** Mendukung link & playlist YouTube, pencarian kata kunci (`/play` & `/search`), serta link Spotify (Track, Playlist, Album, Artist, Podcast) melalui Spotify API atau embed fallback dengan audio dari YouTube Music/Official Audio.
+- **Prompt Auto-Leave Interaktif & Kontrol Inline:** Rich Embed `Started playing [Nama](Link)` dengan 2 baris tombol (`⏯`, `⏭`, `⏹`, `🔁` dan `Yes` / `No` auto-leave timeout 60 detik).
+- **Role-Based Access Control (RBAC):** Pembatasan akses per server (`/role set|add|remove|list`), same-VC guard, cooldown 3 detik, admin bypass, dan command khusus Bot Owner (`/bot status|reload|update_ytdlp|shutdown`).
+- **Hemat Resource & Operasional Siap Pakai:** Opus passthrough (volume software nonaktif by default), bounded LRU disk cache (`512 MB`), HTTP `GET /health`, daily rotating log, dan CI/CD multi-arch GHCR.
 
 ---
 
-## Dokumentasi Saat Ini
+## Quick Start
+
+```powershell
+# 1. Salin template konfigurasi dan isi DISCORD_TOKEN
+Copy-Item .env.example .env
+
+# 2. Jalankan langsung di Windows (memerlukan rustc/cargo, yt-dlp, ffmpeg)
+.\scripts\start-windows.ps1
+```
+
+Atau jalankan via Docker Compose (24/7):
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+👉 **Panduan lengkap langkah demi langkah** (Discord Developer Portal, `Message Content Intent`, Invite URL, Spotify API, Windows, Linux `systemd`, Docker, dan Troubleshooting) tersedia di **[docs/setup-guide.md](./docs/setup-guide.md)**.
+
+---
+
+## Daftar Command Utama
+
+| Command | Alias Prefix | Deskripsi |
+|---|---|---|
+| `/play <query/url>` | `v!p` | Putar link YouTube/Spotify atau cari lagu (#1) |
+| `/playnext <query/url>` | `v!pn` | Sisipkan lagu tepat setelah lagu yang sedang diputar |
+| `/search <query>` | `v!search` | Pilih dari 5 hasil pencarian teratas |
+| `/pause` / `/resume` | `v!pa` / `v!r` | Jeda / lanjutkan musik |
+| `/skip` / `/stop` / `/leave` | `v!s` / `v!st` / `v!dc` | Skip lagu / stop tanpa keluar / keluar VC |
+| `/queue` / `/nowplaying` | `v!q` / `v!np` | Lihat antrian / progress bar lagu aktif |
+| `/loop [off\|track\|queue]` | `v!l` | Atur mode pengulangan |
+| `/shuffle` / `/autoplay` | `v!sh` / `v!ap`, `v!radio` | Acak antrian atau isi otomatis lagu populer se-genre ala YouTube Music Radio |
+| `/remove` / `/clear` / `/removedupes` | `v!rm`, `v!c`, `v!rd` | Kelola antrian lagu |
+| `/role` / `/lang` / `/announce` | `v!role`, `v!lang`, `v!announce` | Pengaturan Admin per-server |
+| `/bot <status\|reload\|update_ytdlp\|shutdown>` | `v!bot` | Maintenance khusus Bot Owner |
+
+---
+
+## Dokumentasi Proyek
+- [Panduan Setup & Deployment](./docs/setup-guide.md)
+- [Final PRD & Technical Architecture](./docs/final-prd.md)
 - [Raw PRD (Draft Awal)](./docs/raw-prd.md)
-- [List Questions (Discovery Kuesioner)](./docs/list-questions.md)
-
----
-
-## Roadmap Singkat
-- [x] Draft awal PRD & kuesioner discovery
-- [ ] Finalisasi jawaban kuesioner & Final PRD
-- [ ] Implementasi bot Rust + integrasi `yt-dlp` / `ffmpeg`
-- [ ] Setup Docker (`Dockerfile` & `docker-compose.yml`) dan panduan instalasi lengkap di README ini
+- [Discovery Questions](./docs/list-questions.md)

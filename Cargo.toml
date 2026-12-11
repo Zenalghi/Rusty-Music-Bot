@@ -1,0 +1,36 @@
+[package]
+name = "dc-bot"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+description = "Lightweight 24/7 Discord music bot in Rust with YouTube & Spotify support, interactive auto-leave prompt, and role-based access control."
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+base64 = "0.22"
+dashmap = "6"
+dotenvy = "0.15"
+poise = "0.6"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serenity = { version = "0.12", default-features = false, features = ["client", "gateway", "rustls_backend", "model", "cache", "voice"] }
+songbird = { version = "0.6", features = ["builtin-queue", "rustls"] }
+symphonia = { version = "0.5", features = ["aac", "mp3", "isomp4", "alac"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "process", "fs", "net", "time", "io-util"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
