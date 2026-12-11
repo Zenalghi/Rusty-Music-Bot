@@ -11,8 +11,9 @@
 [![Songbird + DAVE](https://img.shields.io/badge/Voice-Songbird%200.6%20%2B%20DAVE%20E2EE-1DB954)](https://github.com/serenity-rs/songbird)
 [![Docker Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](./Dockerfile)
 [![SQLite WAL](https://img.shields.io/badge/Storage-SQLite%20WAL-003B57?logo=sqlite&logoColor=white)](./src/storage.rs)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20%7C%20Apache--2.0-blue)](#license)
 
-[Setup Guide](./docs/setup-guide.md) • [Command Reference](./docs/commands.md) • [Architecture & PRD](./docs/final-prd.md)
+[Setup Guide](./docs/setup-guide.md) • [Command Reference](./docs/commands.md) • [Architecture & PRD](./docs/final-prd.md) • [License](#license)
 
 </div>
 
@@ -157,6 +158,8 @@ rusty-music-bot/
 ├── .github/workflows/     # CI (fmt, clippy, test) & multi-arch Docker push to GHCR
 ├── Dockerfile             # Multi-stage image (amd64 / arm64)
 ├── docker-compose.yml     # 24/7 setup with persistent volumes & healthcheck
+├── LICENSE-APACHE         # Apache License 2.0
+├── LICENSE-MIT            # MIT License
 └── .env.example           # Environment variables template
 ```
 
@@ -166,3 +169,11 @@ rusty-music-bot/
 - **[Setup & Deployment Guide](./docs/setup-guide.md)** — Discord Developer Portal walkthrough (`General Information` → `Installation` → `Bot` → `OAuth2`), DJ Role permissions, Spotify API, Docker, and VPS setup.
 - **[Command Reference](./docs/commands.md)** — Complete list of commands, parameters, aliases, permissions, and inline buttons.
 - **[Final PRD & Technical Architecture](./docs/final-prd.md)** — Architecture decisions, voice state lifecycle, and design constraints.
+
+---
+
+## License
+
+This project is dual-licensed under either of the following, at your option:
+- **[Apache License, Version 2.0](./LICENSE-APACHE)**
+- **[MIT License](./LICENSE-MIT)**

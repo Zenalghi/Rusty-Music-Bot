@@ -11,8 +11,9 @@
 [![Songbird + DAVE](https://img.shields.io/badge/Voice-Songbird%200.6%20%2B%20DAVE%20E2EE-1DB954)](https://github.com/serenity-rs/songbird)
 [![Docker Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](./Dockerfile)
 [![SQLite WAL](https://img.shields.io/badge/Storage-SQLite%20WAL-003B57?logo=sqlite&logoColor=white)](./src/storage.rs)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20%7C%20Apache--2.0-blue)](#lisensi)
 
-[Panduan Setup](./docs/id/setup-guide.md) • [Daftar Command](./docs/id/commands.md) • [Arsitektur & PRD](./docs/id/final-prd.md)
+[Panduan Setup](./docs/id/setup-guide.md) • [Daftar Command](./docs/id/commands.md) • [Arsitektur & PRD](./docs/id/final-prd.md) • [Lisensi](#lisensi)
 
 </div>
 
@@ -157,6 +158,8 @@ dc-bot/
 ├── .github/workflows/     # CI (fmt, clippy, test) & Docker multi-arch push ke GHCR
 ├── Dockerfile             # Multi-stage image (amd64 / arm64)
 ├── docker-compose.yml     # Konfigurasi 24/7 + volume persisten + healthcheck
+├── LICENSE-APACHE         # Lisensi Apache 2.0
+├── LICENSE-MIT            # Lisensi MIT
 └── .env.example           # Template environment variables
 ```
 
@@ -166,3 +169,11 @@ dc-bot/
 - **[Panduan Setup & Deployment](./docs/id/setup-guide.md)** — Mulai dari membuat Bot di Discord Developer Portal (`General Information` → `Installation` → `Bot` → `OAuth2`), setup DJ Role, Spotify API, hingga deploy Docker & VPS.
 - **[Daftar Lengkap Command & Fungsinya](./docs/id/commands.md)** — Detail lengkap seluruh command, parameter, alias, dan tombol interaktif.
 - **[Final PRD & Technical Architecture](./docs/id/final-prd.md)** — Keputusan arsitektur, alur teknis, dan batasan desain.
+
+---
+
+## Lisensi
+
+Proyek ini berlisensi ganda (*dual-licensed*) — Anda bebas memilih salah satu dari:
+- **[Apache License, Version 2.0](./LICENSE-APACHE)**
+- **[MIT License](./LICENSE-MIT)**
