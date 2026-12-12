@@ -122,7 +122,7 @@ notepad .env
 
 ### Option 3 — Linux (`systemd`) or Local Docker Build
 
-See **[docs/setup-guide.md](./docs/setup-guide.md)** for full instructions on running natively via [`deploy/dc-bot.service`](./deploy/dc-bot.service) or building locally from source (`docker compose up -d --build`).
+See **[docs/setup-guide.md](./docs/setup-guide.md)** for full instructions on running natively via [`deploy/rdm-bot.service`](./deploy/rdm-bot.service) or building locally from source (`docker compose up -d --build`).
 
 ---
 

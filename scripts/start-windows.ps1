@@ -17,7 +17,7 @@ foreach ($bin in @("cargo", "yt-dlp", "ffmpeg")) {
     }
 }
 
-Write-Host "[INFO] Building & starting dc-bot (release mode)..." -ForegroundColor Cyan
+Write-Host "[INFO] Building & starting rdm-bot (release mode)..." -ForegroundColor Cyan
 $env:CMAKE_GENERATOR = "NMake Makefiles"
 $env:CMAKE_POLICY_VERSION_MINIMUM = "3.5"
 

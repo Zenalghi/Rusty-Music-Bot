@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Bahasa Indonesia](./id/commands.md)
 
-# Complete Command Reference — Rusty Music Bot (`dc-bot`)
+# Complete Command Reference — Rusty Music Bot (`rdm-bot`)
 
 This bot uses a **Hybrid Command** framework, so nearly every command works via both:
 - **Slash Commands:** `/play ...`

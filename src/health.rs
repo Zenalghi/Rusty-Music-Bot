@@ -30,12 +30,12 @@ pub struct HealthState {
 /// Never fails on unwritable log directories; falls back to stdout-only logging with a warning.
 pub fn init_logging(config: &Config) -> Result<Option<WorkerGuard>> {
     let filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,dc_bot=debug"));
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,rdm_bot=debug"));
 
     let file_appender = std::fs::create_dir_all(&config.log_dir).and_then(|()| {
         RollingFileAppender::builder()
             .rotation(Rotation::DAILY)
-            .filename_prefix("dc-bot.log")
+            .filename_prefix("rdm-bot.log")
             .build(&config.log_dir)
             .map_err(std::io::Error::other)
     });

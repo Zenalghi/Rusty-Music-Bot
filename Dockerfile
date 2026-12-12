@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libopus-dev \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /usr/src/dc-bot
+WORKDIR /usr/src/rdm-bot
 
 # Cache dependency compilation separately from application source
 COPY Cargo.toml Cargo.lock* ./
@@ -50,7 +50,7 @@ RUN set -eux; \
 RUN useradd --create-home --shell /bin/bash botuser
 WORKDIR /app
 
-COPY --from=builder /usr/src/dc-bot/target/release/dc-bot /usr/local/bin/dc-bot
+COPY --from=builder /usr/src/rdm-bot/target/release/rdm-bot /usr/local/bin/rdm-bot
 
 RUN mkdir -p /app/data /app/cache /app/logs && chown -R botuser:botuser /app
 USER botuser
@@ -65,4 +65,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD curl -fsS http://127.0.0.1:${HEALTH_PORT}/health || exit 1
 
-ENTRYPOINT ["/usr/local/bin/dc-bot"]
+ENTRYPOINT ["/usr/local/bin/rdm-bot"]

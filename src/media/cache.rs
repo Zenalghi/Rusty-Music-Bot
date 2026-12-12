@@ -170,7 +170,7 @@ mod tests {
 
     #[tokio::test]
     async fn lru_evicts_oldest_files_when_over_budget() {
-        let dir = std::env::temp_dir().join(format!("dc_bot_cache_test_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rdm_bot_cache_test_{}", std::process::id()));
         let _ = tokio::fs::remove_dir_all(&dir).await;
         tokio::fs::create_dir_all(&dir)
             .await

@@ -1,6 +1,6 @@
 🌐 **Language:** [English](../commands.md) | **Bahasa Indonesia**
 
-# Daftar Lengkap Command & Fungsinya — Rusty Music Bot (`dc-bot`)
+# Daftar Lengkap Command & Fungsinya — Rusty Music Bot (`rdm-bot`)
 
 Bot ini mendukung sistem **Hybrid Command**, sehingga hampir semua perintah dapat dipanggil melalui:
 - **Slash Command:** `/play ...`

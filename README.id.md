@@ -122,7 +122,7 @@ notepad .env
 
 ### Opsi 3 — Linux (`systemd`) atau Build Docker Lokal
 
-Lihat **[docs/id/setup-guide.md](./docs/id/setup-guide.md)** untuk panduan lengkap instalasi native via [`deploy/dc-bot.service`](./deploy/dc-bot.service) atau build Docker lokal dari source (`docker compose up -d --build`).
+Lihat **[docs/id/setup-guide.md](./docs/id/setup-guide.md)** untuk panduan lengkap instalasi native via [`deploy/rdm-bot.service`](./deploy/rdm-bot.service) atau build Docker lokal dari source (`docker compose up -d --build`).
 
 ---
 

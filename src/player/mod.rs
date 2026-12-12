@@ -1266,7 +1266,7 @@ impl AppState {
         interaction: &ComponentInteraction,
     ) {
         let custom_id = interaction.data.custom_id.as_str();
-        if !custom_id.starts_with("dcbot:") {
+        if !custom_id.starts_with("rdmbot:") {
             return;
         }
         let Some(guild_id) = interaction.guild_id else {

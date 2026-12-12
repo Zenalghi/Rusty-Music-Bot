@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Bahasa Indonesia](./id/setup-guide.md)
 
-# Complete Setup & Deployment Guide — Rusty Music Bot (`dc-bot`)
+# Complete Setup & Deployment Guide — Rusty Music Bot (`rdm-bot`)
 
 This step-by-step guide walks you through creating the Discord bot application in the Discord Developer Portal, inviting it to your server, configuring DJ roles, and running the bot 24/7 on **Windows**, **Linux (`systemd`)**, or **Docker**.
 
@@ -155,19 +155,19 @@ docker compose pull && docker compose up -d
    cd Rusty-Music-Bot
    cargo build --release
    ```
-3. Prepare `/opt/dc-bot`, copy `target/release/dc-bot` and `.env` there, and enable the service:
+3. Prepare `/opt/rdm-bot`, copy `target/release/rdm-bot` and `.env` there, and enable the service:
    ```bash
-   sudo mkdir -p /opt/dc-bot
-   sudo cp target/release/dc-bot /opt/dc-bot/
-   sudo cp .env.example /opt/dc-bot/.env
-   sudo nano /opt/dc-bot/.env   # Fill in DISCORD_TOKEN
+   sudo mkdir -p /opt/rdm-bot
+   sudo cp target/release/rdm-bot /opt/rdm-bot/
+   sudo cp .env.example /opt/rdm-bot/.env
+   sudo nano /opt/rdm-bot/.env   # Fill in DISCORD_TOKEN
 
-   sudo useradd -r -s /bin/false dcbot
-   sudo chown -R dcbot:dcbot /opt/dc-bot
-   sudo cp deploy/dc-bot.service /etc/systemd/system/dc-bot.service
+   sudo useradd -r -s /bin/false rdmbot
+   sudo chown -R rdmbot:rdmbot /opt/rdm-bot
+   sudo cp deploy/rdm-bot.service /etc/systemd/system/rdm-bot.service
    sudo systemctl daemon-reload
-   sudo systemctl enable --now dc-bot
-   sudo systemctl status dc-bot
+   sudo systemctl enable --now rdm-bot
+   sudo systemctl status rdm-bot
    ```
 
 ---

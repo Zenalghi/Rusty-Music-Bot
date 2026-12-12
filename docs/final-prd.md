@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Bahasa Indonesia](./id/final-prd.md)
 
-# Final PRD & Technical Architecture — Rusty Music Bot (`dc-bot`)
+# Final PRD & Technical Architecture — Rusty Music Bot (`rdm-bot`)
 
 > **Status:** Approved & Implemented  
 > **Discovery Sources:** Synthesized from [raw-prd.md](./raw-prd.md) and 85 answers in [list-questions.md](./list-questions.md) *(original Indonesian discovery logs)*.
@@ -93,4 +93,4 @@ Build a lightweight, personal **Rust Discord Music Bot** capable of running **24
 - **HTTP Healthcheck:** Lightweight `GET /health` listener on `HEALTH_PORT` (`8080`) returning JSON readiness & active VC count.
 - **Logging & Alerts:** `tracing` to `stdout` + daily rotating log files in `./logs/` + optional critical error DM alerts to `BOT_OWNER_ID`.
 - **Rich Presence:** Dynamic activity updates (`Listening to <Track>`) and varied 24/7 idle status rotation.
-- **Deployment & CI/CD:** Windows (`scripts/start-windows.ps1` & `.bat`), Linux (`deploy/dc-bot.service`), multi-stage multi-arch `Dockerfile` (`amd64`/`arm64`) + `docker-compose.yml`, and `.github/workflows/ci-docker.yml` (fmt, clippy, test, GHCR image publish).
+- **Deployment & CI/CD:** Windows (`scripts/start-windows.ps1` & `.bat`), Linux (`deploy/rdm-bot.service`), multi-stage multi-arch `Dockerfile` (`amd64`/`arm64`) + `docker-compose.yml`, and `.github/workflows/ci-docker.yml` (fmt, clippy, test, GHCR image publish).

@@ -1,5 +1,5 @@
 services:
-  rusty-music-bot:
+  rdm-bot:
     image: ghcr.io/zenalghi/rusty-music-bot:latest
     build:
       context: .
@@ -9,9 +9,9 @@ services:
     env_file:
       - .env
     volumes:
-      - dc_bot_data:/app/data
-      - dc_bot_cache:/app/cache
-      - dc_bot_logs:/app/logs
+      - rdm_bot_data:/app/data
+      - rdm_bot_cache:/app/cache
+      - rdm_bot_logs:/app/logs
       # Uncomment if using YouTube cookies.txt on VPS:
       # - ./cookies.txt:/app/cookies.txt:ro
     ports:
@@ -26,6 +26,6 @@ services:
       start_period: 15s
 
 volumes:
-  dc_bot_data:
-  dc_bot_cache:
-  dc_bot_logs:
+  rdm_bot_data:
+  rdm_bot_cache:
+  rdm_bot_logs:

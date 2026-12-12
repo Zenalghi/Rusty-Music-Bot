@@ -1,6 +1,6 @@
 🌐 **Language:** [English](../final-prd.md) | **Bahasa Indonesia**
 
-# Final PRD & Technical Architecture — Rusty Music Bot (`dc-bot`)
+# Final PRD & Technical Architecture — Rusty Music Bot (`rdm-bot`)
 
 > **Status:** Disetujui untuk Implementasi  
 > **Sumber Keputusan:** Disintesis dari [raw-prd.md](../raw-prd.md) dan 85 jawaban pada [list-questions.md](../list-questions.md).
@@ -104,7 +104,7 @@ Membangun **Discord Music Bot pribadi** berbasis **Rust** yang sangat ringan, st
 - **Isolasi Error:** Error playback/resolver diisolasi per-guild agar tidak menjatuhkan guild lain maupun proses utama; didukung supervisor Docker `restart: unless-stopped` & Linux `systemd`.
 - **Deployment & CI/CD:**
   - Native Windows: `scripts/start-windows.ps1` & `scripts/start-windows.bat`
-  - Linux Server: `deploy/dc-bot.service` (`systemd`)
+  - Linux Server: `deploy/rdm-bot.service` (`systemd`)
   - Docker: Multi-stage `Dockerfile` (multi-arch `linux/amd64`, `linux/arm64`), `docker-compose.yml`, `.dockerignore`
   - GitHub Actions: `.github/workflows/ci-docker.yml` (`cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, dan build/push image ke GHCR).
   - Dokumentasi lengkap di `docs/setup-guide.md` & `README.md` (Discord Developer Portal, `Message Content Intent`, OAuth2 Invite URL, Spotify API, Windows/Linux/Docker, dan troubleshooting).

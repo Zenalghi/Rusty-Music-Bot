@@ -9,13 +9,13 @@ use crate::i18n::{format_duration, Lang};
 use crate::media::TrackRequest;
 use crate::player::LoopMode;
 
-pub const BTN_PAUSE_RESUME: &str = "dcbot:toggle_pause";
-pub const BTN_SKIP: &str = "dcbot:skip";
-pub const BTN_STOP: &str = "dcbot:stop";
-pub const BTN_LOOP: &str = "dcbot:loop";
-pub const BTN_SHUFFLE: &str = "dcbot:shuffle";
-pub const BTN_AUTOLEAVE_YES_PREFIX: &str = "dcbot:autoleave_yes:";
-pub const BTN_AUTOLEAVE_NO_PREFIX: &str = "dcbot:autoleave_no:";
+pub const BTN_PAUSE_RESUME: &str = "rdmbot:toggle_pause";
+pub const BTN_SKIP: &str = "rdmbot:skip";
+pub const BTN_STOP: &str = "rdmbot:stop";
+pub const BTN_LOOP: &str = "rdmbot:loop";
+pub const BTN_SHUFFLE: &str = "rdmbot:shuffle";
+pub const BTN_AUTOLEAVE_YES_PREFIX: &str = "rdmbot:autoleave_yes:";
+pub const BTN_AUTOLEAVE_NO_PREFIX: &str = "rdmbot:autoleave_no:";
 
 /// Build the `Started playing` Rich Embed containing `[Title](URL)`, thumbnail, duration, and requester.
 pub fn build_now_playing_embed(
