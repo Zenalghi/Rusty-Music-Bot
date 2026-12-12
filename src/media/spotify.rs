@@ -596,6 +596,8 @@ mod tests {
             default_allowed_role_id: None,
             spotify_client_id: None,
             spotify_client_secret: None,
+            spotify_emoji: None,
+            youtube_emoji: None,
             default_language: Lang::En,
             max_playlist_tracks: 50,
             max_track_duration: Duration::from_secs(7200),

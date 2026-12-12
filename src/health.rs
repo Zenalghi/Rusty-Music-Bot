@@ -131,10 +131,19 @@ pub async fn notify_owner_error(
     let Some(owner) = owner_id else {
         return;
     };
-    let msg = format!("⚠️ **Bot Critical Alert ({context})**\n```\n{detail}\n```");
+    let clipped = truncate_for_discord(detail, 1800);
+    let msg = format!("⚠️ **Bot Critical Alert ({context})**\n```\n{clipped}\n```");
     if let Ok(dm) = owner.create_dm_channel(http).await {
         let _ = dm
             .send_message(http, CreateMessage::new().content(msg))
             .await;
     }
+}
+
+fn truncate_for_discord(s: &str, max_chars: usize) -> String {
+    if s.chars().count() <= max_chars {
+        return s.to_owned();
+    }
+    let cutoff: String = s.chars().take(max_chars.saturating_sub(18)).collect();
+    format!("{cutoff}\n... (truncated)")
 }

@@ -20,6 +20,7 @@ pub const BTN_AUTOLEAVE_NO_PREFIX: &str = "rdmbot:autoleave_no:";
 /// Build the `Started playing` Rich Embed containing `[Title](URL)`, thumbnail, duration, and requester.
 pub fn build_now_playing_embed(
     track: &TrackRequest,
+    source_icon: &str,
     loop_mode: LoopMode,
     smart_shuffle: bool,
     auto_leave: bool,
@@ -35,7 +36,10 @@ pub fn build_now_playing_embed(
             .unwrap_or_else(|| "Unknown".to_owned())
     };
 
-    let mut desc = format!("Started playing [{}]({})", track.title, track.display_url);
+    let mut desc = format!(
+        "{source_icon} Started playing [{}]({})",
+        track.title, track.display_url
+    );
     if let Some(prompt) = auto_leave_prompt_text {
         desc.push_str("\n\n**Auto-Leave:** ");
         desc.push_str(prompt);
@@ -174,7 +178,7 @@ pub fn build_autoleave_prompt_message(
 
 /// Build an [`EditMessage`] to disable/remove auto-leave buttons after selection or timeout.
 pub fn build_resolved_prompt_edit(
-    track: Option<&TrackRequest>,
+    track_with_icon: Option<(&TrackRequest, &str)>,
     loop_mode: LoopMode,
     smart_shuffle: bool,
     is_paused: bool,
@@ -182,10 +186,11 @@ pub fn build_resolved_prompt_edit(
     status_line: &str,
     lang: Lang,
 ) -> EditMessage {
-    match track {
-        Some(t) => {
+    match track_with_icon {
+        Some((t, source_icon)) => {
             let embed = build_now_playing_embed(
                 t,
+                source_icon,
                 loop_mode,
                 smart_shuffle,
                 auto_leave,

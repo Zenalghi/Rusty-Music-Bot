@@ -20,7 +20,7 @@ use serenity::gateway::ShardMessenger;
 use serenity::prelude::Context as SerenityContext;
 use songbird::driver::Bitrate;
 use songbird::input::{File as SongbirdFile, Input, YoutubeDl};
-use songbird::tracks::TrackHandle;
+use songbird::tracks::{PlayMode, TrackHandle};
 use songbird::{
     CoreEvent, Event, EventContext, EventHandler as VoiceEventHandler, Songbird, TrackEvent,
 };
@@ -486,23 +486,7 @@ impl AppState {
             let _ = handle.seek_async(seek_pos).await;
         }
 
-        let _ = handle.add_event(
-            Event::Track(TrackEvent::End),
-            TrackEndHandler {
-                state: Arc::clone(self),
-                guild_id,
-                generation: gen,
-            },
-        );
-        let _ = handle.add_event(
-            Event::Track(TrackEvent::Error),
-            TrackErrorHandler {
-                state: Arc::clone(self),
-                guild_id,
-                generation: gen,
-                title: track.title.clone(),
-            },
-        );
+        self.attach_track_events(&handle, guild_id, gen, &track);
 
         {
             let mut st = player_lock.lock().await;
@@ -551,6 +535,7 @@ impl AppState {
             };
             let embed = ui::build_now_playing_embed(
                 &track,
+                self.config.source_emoji(&track.display_url),
                 loop_mode,
                 smart_shuffle,
                 auto_leave,
@@ -685,7 +670,9 @@ impl AppState {
             let current_track = st.current.as_ref().map(|a| a.track.clone());
             let is_paused = st.current.as_ref().is_some_and(|a| a.is_paused);
             ui::build_resolved_prompt_edit(
-                current_track.as_ref(),
+                current_track
+                    .as_ref()
+                    .map(|t| (t, self.config.source_emoji(&t.display_url))),
                 st.loop_mode,
                 st.smart_shuffle,
                 is_paused,
@@ -707,14 +694,6 @@ impl AppState {
                 tracing::debug!(path = %cached_path.display(), "serving track from LRU cache");
                 return SongbirdFile::new(cached_path).into();
             }
-            if self.cache.is_enabled() {
-                let cache = self.cache.clone();
-                let cfg = Arc::clone(&self.config);
-                let query = track.play_query.clone();
-                tokio::spawn(async move {
-                    cache.populate(&cfg, &query).await;
-                });
-            }
         }
 
         let yt_dl = if track.play_query.starts_with("ytsearch") {
@@ -728,6 +707,41 @@ impl AppState {
             )
         };
         yt_dl.user_args(ytdlp_base_args(&self.config)).into()
+    }
+
+    fn attach_track_events(
+        self: &Arc<Self>,
+        handle: &TrackHandle,
+        guild_id: GuildId,
+        generation: u64,
+        track: &TrackRequest,
+    ) {
+        let _ = handle.add_event(
+            Event::Track(TrackEvent::End),
+            TrackEndHandler {
+                state: Arc::clone(self),
+                guild_id,
+                generation,
+            },
+        );
+        let _ = handle.add_event(
+            Event::Track(TrackEvent::Error),
+            TrackErrorHandler {
+                state: Arc::clone(self),
+                guild_id,
+                generation,
+                title: track.title.clone(),
+            },
+        );
+        if !track.is_live && !track.is_ambient && self.cache.is_enabled() {
+            let _ = handle.add_event(
+                Event::Track(TrackEvent::Playable),
+                TrackPlayableHandler {
+                    state: Arc::clone(self),
+                    play_query: track.play_query.clone(),
+                },
+            );
+        }
     }
 
     /// Fetch same-genre popular/viral recommendations via YouTube Music Mix and enqueue them.
@@ -1039,23 +1053,7 @@ impl AppState {
         if !seek_pos.is_zero() {
             let _ = handle.seek_async(seek_pos).await;
         }
-        let _ = handle.add_event(
-            Event::Track(TrackEvent::End),
-            TrackEndHandler {
-                state: Arc::clone(self),
-                guild_id,
-                generation: gen,
-            },
-        );
-        let _ = handle.add_event(
-            Event::Track(TrackEvent::Error),
-            TrackErrorHandler {
-                state: Arc::clone(self),
-                guild_id,
-                generation: gen,
-                title: track.title.clone(),
-            },
-        );
+        self.attach_track_events(&handle, guild_id, gen, &track);
 
         {
             let mut st = player_lock.lock().await;
@@ -1095,6 +1093,7 @@ impl AppState {
             let prompt_text = with_autoleave_prompt.then(|| settings.language.auto_leave_prompt());
             let embed = ui::build_now_playing_embed(
                 &track,
+                self.config.source_emoji(&track.display_url),
                 loop_mode,
                 smart_shuffle,
                 auto_leave,
@@ -1541,6 +1540,7 @@ impl AppState {
         {
             let embed = ui::build_now_playing_embed(
                 &track,
+                self.config.source_emoji(&track.display_url),
                 loop_mode,
                 smart_shuffle,
                 auto_leave,
@@ -1651,6 +1651,24 @@ impl VoiceEventHandler for TrackEndHandler {
     }
 }
 
+struct TrackPlayableHandler {
+    state: Arc<AppState>,
+    play_query: String,
+}
+
+#[async_trait]
+impl VoiceEventHandler for TrackPlayableHandler {
+    async fn act(&self, _ctx: &EventContext<'_>) -> Option<Event> {
+        let state = Arc::clone(&self.state);
+        let query = self.play_query.clone();
+        // Populate LRU disk cache only after playback begins so yt-dlp does not double-hit YouTube during Preparing.
+        tokio::spawn(async move {
+            state.cache.populate(&state.config, &query).await;
+        });
+        None
+    }
+}
+
 struct TrackErrorHandler {
     state: Arc<AppState>,
     guild_id: GuildId,
@@ -1660,29 +1678,57 @@ struct TrackErrorHandler {
 
 #[async_trait]
 impl VoiceEventHandler for TrackErrorHandler {
-    async fn act(&self, _ctx: &EventContext<'_>) -> Option<Event> {
+    async fn act(&self, ctx: &EventContext<'_>) -> Option<Event> {
+        let err_detail = match ctx {
+            EventContext::Track(tracks) => tracks.iter().find_map(|(st, _)| match &st.playing {
+                PlayMode::Errored(err) => Some(err.to_string()),
+                _ => None,
+            }),
+            _ => None,
+        };
         let state = Arc::clone(&self.state);
         let guild_id = self.guild_id;
         let gen = self.generation;
         let title = self.title.clone();
         tokio::spawn(async move {
-            tracing::warn!(%guild_id, %title, "track playback error; skipping");
+            let reason = err_detail.as_deref().unwrap_or("unknown playback error");
+            tracing::warn!(%guild_id, %title, error = %reason, "track playback error; skipping");
             if let Some(http) = state.discord_http.lock().await.clone() {
                 if let Some(ch) = state.guild_player(guild_id).lock().await.last_text_channel {
-                    let _ = ch
-                        .send_message(
-                            &http,
-                            CreateMessage::new().content(format!(
-                                "⚠️ Track **{title}** encountered a playback error and was skipped."
-                            )),
+                    let public_msg = if is_youtube_bot_check(reason) {
+                        format!(
+                            "⚠️ Track **{title}** failed: YouTube requested bot/sign-in verification (`YTDLP_COOKIES_FILE` may be needed). Skipping."
                         )
+                    } else {
+                        format!(
+                            "⚠️ Track **{title}** encountered a playback error and was skipped."
+                        )
+                    };
+                    let _ = ch
+                        .send_message(&http, CreateMessage::new().content(public_msg))
                         .await;
                 }
-                notify_owner_error(&http, state.config.bot_owner_id, "TrackError", &title).await;
+                let alert = format_track_error_alert(&title, err_detail.as_deref());
+                notify_owner_error(&http, state.config.bot_owner_id, "TrackError", &alert).await;
             }
             state.advance_after_end(guild_id, gen, true).await;
         });
         None
+    }
+}
+
+fn is_youtube_bot_check(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    lower.contains("sign in to confirm") || lower.contains("not a bot")
+}
+
+fn format_track_error_alert(title: &str, err_detail: Option<&str>) -> String {
+    match err_detail.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(err) if is_youtube_bot_check(err) => format!(
+            "{title}\n\n{err}\n\nHint: YouTube requested sign-in verification. Configure YTDLP_COOKIES_FILE in .env and run /bot update_ytdlp if needed."
+        ),
+        Some(err) => format!("{title}\n\n{err}"),
+        None => title.to_owned(),
     }
 }
 
@@ -1771,5 +1817,18 @@ mod tests {
             streaming_url_for(&sp),
             "https://www.twitch.tv/rustymusicbot"
         );
+    }
+
+    #[test]
+    fn track_error_alert_detects_youtube_bot_check() {
+        let err = "runtime error while playing track: input creation [yt-dlp failed: ERROR: [youtube] g6YSdMnCOCU: Sign in to confirm you're not a bot]";
+        assert!(is_youtube_bot_check(err));
+        let alert = format_track_error_alert("SKINNY by Billie Eilish", Some(err));
+        assert!(alert.contains("SKINNY by Billie Eilish"));
+        assert!(alert.contains("YTDLP_COOKIES_FILE"));
+
+        let generic = format_track_error_alert("Song", Some("HTTP 403"));
+        assert_eq!(generic, "Song\n\nHTTP 403");
+        assert!(!is_youtube_bot_check("HTTP 403"));
     }
 }

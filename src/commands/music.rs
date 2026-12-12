@@ -138,13 +138,14 @@ async fn handle_play(ctx: Context<'_>, query: &str, play_next: bool) -> Result<(
             playlist_name,
             queued_count,
         } => {
+            let icon = state.config.source_emoji(&track.display_url);
             let summary = match playlist_name {
                 Some(name) if queued_count > 0 => format!(
-                    "🎶 Started playlist **{name}** (`{}` more queued) — [{}]({})",
+                    "{icon} Started playlist **{name}** (`{}` more queued) — [{}]({})",
                     queued_count, track.title, track.display_url
                 ),
                 _ => format!(
-                    "🎶 Started playing [{}]({})",
+                    "{icon} Started playing [{}]({})",
                     track.title, track.display_url
                 ),
             };

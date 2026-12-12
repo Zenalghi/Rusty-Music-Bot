@@ -18,6 +18,8 @@ pub struct Config {
     pub default_allowed_role_id: Option<RoleId>,
     pub spotify_client_id: Option<String>,
     pub spotify_client_secret: Option<String>,
+    pub spotify_emoji: Option<String>,
+    pub youtube_emoji: Option<String>,
     pub default_language: Lang,
     pub max_playlist_tracks: usize,
     pub max_track_duration: Duration,
@@ -88,6 +90,8 @@ impl Config {
                 .map(RoleId::new),
             spotify_client_id: env_non_empty("SPOTIFY_CLIENT_ID"),
             spotify_client_secret: env_non_empty("SPOTIFY_CLIENT_SECRET"),
+            spotify_emoji: env_non_empty("SPOTIFY_EMOJI"),
+            youtube_emoji: env_non_empty("YOUTUBE_EMOJI"),
             default_language: env_or("DEFAULT_LANGUAGE", "en").parse().unwrap_or(Lang::En),
             max_playlist_tracks: env_parse("MAX_PLAYLIST_TRACKS", 100)?,
             max_track_duration: Duration::from_secs(env_parse("MAX_TRACK_DURATION_SECS", 7200)?),
@@ -119,6 +123,19 @@ impl Config {
     #[must_use]
     pub fn has_spotify_credentials(&self) -> bool {
         self.spotify_client_id.is_some() && self.spotify_client_secret.is_some()
+    }
+
+    /// Return the configured source icon for a track URL (`open.spotify.com` or YouTube), falling back to `🎶`.
+    #[must_use]
+    pub fn source_emoji(&self, display_url: &str) -> &str {
+        let lower = display_url.to_ascii_lowercase();
+        if lower.contains("spotify.com") {
+            self.spotify_emoji.as_deref().unwrap_or("🎶")
+        } else if lower.contains("youtube.com") || lower.contains("youtu.be") {
+            self.youtube_emoji.as_deref().unwrap_or("🎶")
+        } else {
+            "🎶"
+        }
     }
 }
 
@@ -177,6 +194,8 @@ mod tests {
             default_allowed_role_id: None,
             spotify_client_id: None,
             spotify_client_secret: Some("super-secret".into()),
+            spotify_emoji: None,
+            youtube_emoji: None,
             default_language: Lang::En,
             max_playlist_tracks: 100,
             max_track_duration: Duration::from_secs(7200),
@@ -201,5 +220,52 @@ mod tests {
         assert!(!debug_str.contains("secret-token-value"));
         assert!(!debug_str.contains("super-secret"));
         assert!(debug_str.contains("[REDACTED]"));
+    }
+
+    #[test]
+    fn source_emoji_picks_configured_or_fallback() {
+        let mut cfg = Config {
+            discord_token: "t".into(),
+            bot_prefix: "v!".into(),
+            bot_owner_id: None,
+            default_allowed_role_id: None,
+            spotify_client_id: None,
+            spotify_client_secret: None,
+            spotify_emoji: Some("<:spotify:1581316361445970044>".into()),
+            youtube_emoji: Some("<:yt:1581316704460341279>".into()),
+            default_language: Lang::En,
+            max_playlist_tracks: 100,
+            max_track_duration: Duration::from_secs(7200),
+            idle_ambient_delay: Duration::from_secs(300),
+            idle_ambient_url: None,
+            auto_leave_prompt_timeout: Duration::from_secs(60),
+            command_cooldown: Duration::from_secs(3),
+            enable_volume: false,
+            default_volume: 1.0,
+            audio_bitrate_kbps: 128,
+            audio_cache_max_bytes: 0,
+            cache_dir: PathBuf::from("./cache"),
+            ytdlp_path: "yt-dlp".into(),
+            ffmpeg_path: "ffmpeg".into(),
+            ytdlp_cookies_file: None,
+            ytdlp_extra_args: Vec::new(),
+            database_path: PathBuf::from("./data/bot.db"),
+            log_dir: PathBuf::from("./logs"),
+            health_port: 8080,
+        };
+        assert_eq!(
+            cfg.source_emoji("https://open.spotify.com/track/abc"),
+            "<:spotify:1581316361445970044>"
+        );
+        assert_eq!(
+            cfg.source_emoji("https://www.youtube.com/watch?v=abc"),
+            "<:yt:1581316704460341279>"
+        );
+        assert_eq!(
+            cfg.source_emoji("https://youtu.be/abc"),
+            "<:yt:1581316704460341279>"
+        );
+        cfg.spotify_emoji = None;
+        assert_eq!(cfg.source_emoji("https://open.spotify.com/track/abc"), "🎶");
     }
 }
