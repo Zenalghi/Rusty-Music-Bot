@@ -3,11 +3,12 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serenity::all::{CreateMessage, Http, UserId};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tracing_appender::non_blocking::WorkerGuard;
+use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
@@ -21,33 +22,50 @@ pub struct HealthState {
     pub active_voice_guilds: AtomicUsize,
 }
 
-/// Initialize `tracing` logging to both `stdout` and a daily rotating file in `config.log_dir`.
+/// Initialize `tracing` logging to `stdout` and (when writable) a daily rotating file in `config.log_dir`.
 ///
 /// Keep the returned [`WorkerGuard`] alive for the lifetime of `main`.
 ///
 /// # Errors
-/// Returns an error if the log directory cannot be created.
-pub fn init_logging(config: &Config) -> Result<WorkerGuard> {
-    std::fs::create_dir_all(&config.log_dir)
-        .with_context(|| format!("creating log directory {}", config.log_dir.display()))?;
-
-    let file_appender = tracing_appender::rolling::daily(&config.log_dir, "dc-bot.log");
-    let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
-
+/// Never fails on unwritable log directories; falls back to stdout-only logging with a warning.
+pub fn init_logging(config: &Config) -> Result<Option<WorkerGuard>> {
     let filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,dc_bot=debug"));
 
-    tracing_subscriber::registry()
-        .with(filter)
-        .with(tracing_subscriber::fmt::layer().with_target(false))
-        .with(
-            tracing_subscriber::fmt::layer()
-                .with_ansi(false)
-                .with_writer(non_blocking),
-        )
-        .init();
+    let file_appender = std::fs::create_dir_all(&config.log_dir).and_then(|()| {
+        RollingFileAppender::builder()
+            .rotation(Rotation::DAILY)
+            .filename_prefix("dc-bot.log")
+            .build(&config.log_dir)
+            .map_err(std::io::Error::other)
+    });
 
-    Ok(guard)
+    match file_appender {
+        Ok(appender) => {
+            let (non_blocking, guard) = tracing_appender::non_blocking(appender);
+            tracing_subscriber::registry()
+                .with(filter)
+                .with(tracing_subscriber::fmt::layer().with_target(false))
+                .with(
+                    tracing_subscriber::fmt::layer()
+                        .with_ansi(false)
+                        .with_writer(non_blocking),
+                )
+                .init();
+            Ok(Some(guard))
+        }
+        Err(err) => {
+            eprintln!(
+                "WARN: file logging disabled for {}: {err} (continuing with stdout logging)",
+                config.log_dir.display()
+            );
+            tracing_subscriber::registry()
+                .with(filter)
+                .with(tracing_subscriber::fmt::layer().with_target(false))
+                .init();
+            Ok(None)
+        }
+    }
 }
 
 /// Spawn a minimal HTTP/1.1 `GET /health` listener on `0.0.0.0:{port}`.

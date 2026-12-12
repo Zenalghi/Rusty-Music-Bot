@@ -9,9 +9,9 @@ services:
     env_file:
       - .env
     volumes:
-      - ./data:/app/data
-      - ./cache:/app/cache
-      - ./logs:/app/logs
+      - dc_bot_data:/app/data
+      - dc_bot_cache:/app/cache
+      - dc_bot_logs:/app/logs
       # Uncomment if using YouTube cookies.txt on VPS:
       # - ./cookies.txt:/app/cookies.txt:ro
     ports:
@@ -24,3 +24,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+volumes:
+  dc_bot_data:
+  dc_bot_cache:
+  dc_bot_logs:
