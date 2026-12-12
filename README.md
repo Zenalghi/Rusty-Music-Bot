@@ -49,6 +49,22 @@ flowchart LR
 
 ---
 
+## Screenshots
+
+| Playback & 24/7 Auto-Leave Prompt | After Clicking `No, stay 24/7` |
+| :---: | :---: |
+| ![Playback & Auto-Leave Prompt](./assets/Play.png) | ![24/7 Confirmed After Clicking No](./assets/Play-clicked-noButton.png) |
+
+| Spotify Album / Playlist Playback | Integrated `/help` Command |
+| :---: | :---: |
+| ![Spotify Album Playback](./assets/by-spotify-playlist.png) | ![Integrated Help Embed](./assets/help.png) |
+
+| Built-in Discord Slash Commands | Windows Native Startup (`rdm-bot.exe`) |
+| :---: | :---: |
+| ![Built-in Slash Commands](./assets/slash-builtin.png) | ![Windows Terminal Startup](./assets/bat-terminal.png) |
+
+---
+
 ## Key Features
 
 ### 🔊 24/7 True Standby & Resilience

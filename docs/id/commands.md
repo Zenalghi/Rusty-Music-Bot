@@ -8,6 +8,8 @@ Bot ini mendukung sistem **Hybrid Command**, sehingga hampir semua perintah dapa
 
 Dokumentasi ringkas yang sama juga tersedia langsung di dalam Discord lewat **`/help`** atau **`v!h`** (serta **`/help <nama_command>`** untuk detail 1 command).
 
+![Daftar Slash Command Bawaan Discord](../../assets/slash-builtin.png)
+
 ---
 
 ## Ringkasan Hak Akses (RBAC)
@@ -31,6 +33,8 @@ Dokumentasi ringkas yang sama juga tersedia langsung di dalam Discord lewat **`/
 | `/skip` | `v!s` | DJ Role *(same VC)* | Melewati lagu saat ini dan memutar lagu berikutnya di antrian (atau memuat lagu Smart Radio jika aktif). |
 | `/stop` | `v!st` | DJ Role *(same VC)* | Menghentikan musik dan mengosongkan antrian, **tetapi tetap stay 24/7 di Voice Channel** (kecuali prompt auto-leave sempat diset ke `Yes`). |
 | `/leave` | `v!dc`, `v!disconnect` | DJ Role *(same VC)* | Mengosongkan antrian, membatalkan auto-rejoin sesi ini, dan langsung mengeluarkan bot dari Voice Channel. |
+
+![Contoh Pemutaran Album & Playlist Spotify](../../assets/by-spotify-playlist.png)
 
 ---
 
@@ -79,6 +83,8 @@ Dokumentasi ringkas yang sama juga tersedia langsung di dalam Discord lewat **`/
 |---|---|---|---|
 | `/help [command]` | `v!h` | Semua Member | Menampilkan ringkasan semua command beserta tombol player, atau informasi lengkap (usage, alias, izin) untuk 1 command tertentu (contoh: `/help play`, `/help shuffle`). |
 
+![Tampilan Embed Command Help](../../assets/help.png)
+
 ---
 
 ## 6. Tombol Interaktif pada Pesan `Started playing`
@@ -94,3 +100,7 @@ Dokumentasi ringkas yang sama juga tersedia langsung di dalam Discord lewat **`/
 - **`Yes, leave after`:** Bot otomatis keluar dari Voice Channel setelah seluruh lagu/antrian selesai.
 - **`No, stay 24/7` *(atau diabaikan selama 60 detik)*:** Bot tetap standby 24/7 di dalam Voice Channel meskipun antrian lagu habis.
 - *Catatan: Hanya pengirim command `play`/`join`, Admin server, atau Bot Owner yang dapat menekan tombol `Yes` / `No`.*
+
+| Prompt Awal (`Yes / No` Aktif) | Setelah Klik `No, stay 24/7` |
+| :---: | :---: |
+| ![Prompt Auto-Leave Awal](../../assets/Play.png) | ![Setelah Klik No Stay 24/7](../../assets/Play-clicked-noButton.png) |

@@ -8,6 +8,8 @@ This bot uses a **Hybrid Command** framework, so nearly every command works via 
 
 A concise version of this guide is also built directly into Discord via **`/help`** or **`v!h`** (and **`/help <command>`** for detailed help on any single command).
 
+![Built-in Slash Commands](../assets/slash-builtin.png)
+
 ---
 
 ## Access Control (RBAC) Summary
@@ -31,6 +33,8 @@ A concise version of this guide is also built directly into Discord via **`/help
 | `/skip` | `v!s` | DJ Role *(same VC)* | Skips the current track and advances to the next queued song (or Smart Radio if enabled). |
 | `/stop` | `v!st` | DJ Role *(same VC)* | Stops playback and clears the queue **while staying 24/7 in the Voice Channel** (unless auto-leave was armed with `Yes`). |
 | `/leave` | `v!dc`, `v!disconnect` | DJ Role *(same VC)* | Clears the queue, clears restart auto-rejoin state, and disconnects from the Voice Channel immediately. |
+
+![Spotify Album & Playlist Queue Example](../assets/by-spotify-playlist.png)
 
 ---
 
@@ -79,6 +83,8 @@ A concise version of this guide is also built directly into Discord via **`/help
 |---|---|---|---|
 | `/help [command]` | `v!h` | Everyone | Displays the full command overview and button guide, or detailed usage, aliases, and permissions for a specific command (e.g., `/help play`, `/help shuffle`). |
 
+![Integrated Help Embed](../assets/help.png)
+
 ---
 
 ## 6. Inline Interactive Buttons on `Started playing`
@@ -94,3 +100,7 @@ A concise version of this guide is also built directly into Discord via **`/help
 - **`Yes, leave after`:** Bot leaves the Voice Channel automatically once the queue finishes.
 - **`No, stay 24/7` *(or ignored for 60 seconds)*:** Bot remains connected 24/7 in the Voice Channel even after the queue finishes.
 - *Note: Only the user who invoked `play`/`join`, a server Admin, or the Bot Owner can click `Yes` / `No`.*
+
+| Initial Prompt (`Yes / No` Active) | After Clicking `No, stay 24/7` |
+| :---: | :---: |
+| ![Initial Auto-Leave Prompt](../assets/Play.png) | ![After Clicking No Stay 24/7](../assets/Play-clicked-noButton.png) |

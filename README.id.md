@@ -49,6 +49,22 @@ flowchart LR
 
 ---
 
+## Tangkapan Layar (Screenshots)
+
+| Pemutaran & Prompt Auto-Leave 24/7 | Setelah Klik `No, stay 24/7` |
+| :---: | :---: |
+| ![Pemutaran & Prompt Auto-Leave](./assets/Play.png) | ![Konfirmasi Stay 24/7](./assets/Play-clicked-noButton.png) |
+
+| Pemutaran Album / Playlist Spotify | Command `/help` Terintegrasi |
+| :---: | :---: |
+| ![Pemutaran Album Spotify](./assets/by-spotify-playlist.png) | ![Tampilan Embed Help](./assets/help.png) |
+
+| Slash Command Bawaan Discord | Startup Windows Native (`rdm-bot.exe`) |
+| :---: | :---: |
+| ![Menu Slash Command Discord](./assets/slash-builtin.png) | ![Terminal Windows Native](./assets/bat-terminal.png) |
+
+---
+
 ## Fitur Utama
 
 ### 🔊 24/7 True Standby & Ketahanan Koneksi

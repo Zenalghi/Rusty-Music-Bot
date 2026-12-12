@@ -100,6 +100,10 @@ notepad .env
 .\scripts\start-windows.ps1
 ```
 
+Expected output once connected to Discord Gateway and `/health`:
+
+![Windows Terminal Startup Output](../assets/bat-terminal.png)
+
 ---
 
 ## 6. Running with Docker (Local or Linux VPS)

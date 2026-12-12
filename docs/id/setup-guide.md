@@ -100,6 +100,10 @@ notepad .env
 .\scripts\start-windows.ps1
 ```
 
+Contoh output terminal saat bot berhasil terhubung ke Discord Gateway dan `/health`:
+
+![Output Terminal Windows Native](../../assets/bat-terminal.png)
+
 ---
 
 ## 6. Menjalankan di Docker (Lokal atau VPS Linux)
