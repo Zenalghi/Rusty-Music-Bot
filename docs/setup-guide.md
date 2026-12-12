@@ -106,7 +106,20 @@ notepad .env
 
 Ideal for **24/7** operation with `restart: unless-stopped`, a `256m` memory cap, and built-in healthchecks. Works on Ubuntu 24.04 / 26.04 (`amd64` and `arm64`).
 
-### Option A — Clone & Docker Compose (Pulls Pre-built GHCR Image)
+### Option A — Docker Compose via GHCR (Recommended, No `git clone`)
+```bash
+mkdir -p rusty-music-bot && cd rusty-music-bot
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
+
+nano .env   # Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker compose pull
+docker compose up -d
+```
+*(If the GHCR package is still Private, set its visibility to Public in GitHub Packages or run `docker login ghcr.io` first.)*
+
+### Option B — Build Locally from Source (`git clone`)
 ```bash
 git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
 cd Rusty-Music-Bot
@@ -114,28 +127,16 @@ cd Rusty-Music-Bot
 cp .env.example .env
 nano .env   # Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
 
-docker compose pull
-docker compose up -d
-```
-*(To compile locally instead of pulling from GHCR, run `docker compose up -d --build`.)*
-
-### Option B — Pull GHCR Image Directly Without Cloning
-```bash
-mkdir -p rusty-music-bot/data rusty-music-bot/cache rusty-music-bot/logs
-cd rusty-music-bot
-
-curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
-nano .env   # Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
-
-docker run -d --name dc-bot --restart unless-stopped --env-file .env \
-  -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
-  ghcr.io/zenalghi/rusty-music-bot:latest
+docker compose up -d --build
 ```
 
-Check logs and health status:
+Check logs, health status, and update later:
 ```bash
-docker compose logs -f   # or: docker logs -f dc-bot
+docker compose logs -f
 curl http://127.0.0.1:8080/health
+
+# Update to latest GHCR image anytime:
+docker compose pull && docker compose up -d
 ```
 
 ---

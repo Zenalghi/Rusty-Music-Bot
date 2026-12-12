@@ -106,7 +106,20 @@ notepad .env
 
 Cocok untuk menyala **24/7** dengan `restart: unless-stopped`, memory limit `256m`, dan healthcheck otomatis. Berjalan di Ubuntu 24.04 / 26.04 (`amd64` dan `arm64`).
 
-### Cara A — Clone & Docker Compose (Pull Image Siap Pakai dari GHCR)
+### Cara A — Docker Compose via GHCR (Direkomendasikan, Tanpa `git clone`)
+```bash
+mkdir -p rusty-music-bot && cd rusty-music-bot
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
+
+nano .env   # Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker compose pull
+docker compose up -d
+```
+*(Jika package GHCR masih Private, ubah visibilitasnya menjadi Public di GitHub Packages atau lakukan `docker login ghcr.io` dulu.)*
+
+### Cara B — Build Lokal dari Source (`git clone`)
 ```bash
 git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
 cd Rusty-Music-Bot
@@ -114,28 +127,16 @@ cd Rusty-Music-Bot
 cp .env.example .env
 nano .env   # Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
 
-docker compose pull
-docker compose up -d
-```
-*(Jika ingin build sendiri dari source lokal, ganti perintah di atas dengan `docker compose up -d --build`.)*
-
-### Cara B — Pull Langsung dari GHCR Tanpa `git clone`
-```bash
-mkdir -p rusty-music-bot/data rusty-music-bot/cache rusty-music-bot/logs
-cd rusty-music-bot
-
-curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
-nano .env   # Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
-
-docker run -d --name dc-bot --restart unless-stopped --env-file .env \
-  -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
-  ghcr.io/zenalghi/rusty-music-bot:latest
+docker compose up -d --build
 ```
 
-Cek log & status kesehatan:
+Cek log, status kesehatan, dan cara update:
 ```bash
-docker compose logs -f   # atau: docker logs -f dc-bot
+docker compose logs -f
 curl http://127.0.0.1:8080/health
+
+# Update ke image GHCR terbaru kapan saja:
+docker compose pull && docker compose up -d
 ```
 
 ---

@@ -80,20 +80,20 @@ flowchart LR
 
 ## Quick Start
 
-### Opsi 1 — Docker (Image Siap Pakai dari GHCR — Direkomendasikan untuk 24/7 Linux/VPS)
+### Opsi 1 — Docker Compose via GHCR (Tanpa `git clone` — Direkomendasikan untuk VPS 24/7)
 
-Tidak perlu compile Rust di server. Mendukung **`amd64`** dan **`arm64`** (Ubuntu 24.04 / 26.04, Debian, dll.):
+Langsung berjalan di **`amd64`** dan **`arm64`** (Ubuntu 24.04 / 26.04, Debian, dll.) tanpa perlu compile Rust di server:
 
 ```bash
-# 1. Clone repository dan masuk ke foldernya
-git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
-cd Rusty-Music-Bot
+# 1. Buat folder lalu unduh docker-compose.yml & .env.example
+mkdir -p rusty-music-bot && cd rusty-music-bot
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
 
-# 2. Salin template .env dan isi DISCORD_TOKEN (+ BOT_OWNER_ID)
-cp .env.example .env
+# 2. Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
 nano .env
 
-# 3. Pull image jadi dari GHCR lalu jalankan 24/7 di background
+# 3. Pull image multi-arch dari GHCR lalu jalankan 24/7 di background
 docker compose pull
 docker compose up -d
 
@@ -101,14 +101,7 @@ docker compose up -d
 curl http://127.0.0.1:8080/health
 ```
 
-> **Ingin build Docker dari source lokal?** Ganti langkah 3 dengan `docker compose up -d --build`.  
-> **Ingin langsung pull GHCR tanpa `git clone`?** Siapkan file `.env` (berisi `DISCORD_TOKEN`) lalu jalankan:
-> ```bash
-> mkdir -p data cache logs
-> docker run -d --name dc-bot --restart unless-stopped --env-file .env \
->   -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
->   ghcr.io/zenalghi/rusty-music-bot:latest
-> ```
+> **Tips:** Untuk update ke versi terbaru nanti, cukup jalankan `docker compose pull && docker compose up -d`. *(Jika package GHCR masih Private, ubah ke Public di GitHub Packages atau lakukan `docker login ghcr.io` terlebih dahulu.)*
 
 ### Opsi 2 — Windows (Native dari Source)
 
@@ -127,9 +120,9 @@ notepad .env
 .\scripts\start-windows.ps1
 ```
 
-### Opsi 3 — Linux Server Native (`systemd`)
+### Opsi 3 — Linux (`systemd`) atau Build Docker Lokal
 
-Unit service siap pakai tersedia di [`deploy/dc-bot.service`](./deploy/dc-bot.service). Lihat langkah instalasi lengkapnya di **[docs/id/setup-guide.md](./docs/id/setup-guide.md)**.
+Lihat **[docs/id/setup-guide.md](./docs/id/setup-guide.md)** untuk panduan lengkap instalasi native via [`deploy/dc-bot.service`](./deploy/dc-bot.service) atau build Docker lokal dari source (`docker compose up -d --build`).
 
 ---
 

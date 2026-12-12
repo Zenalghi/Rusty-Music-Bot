@@ -80,20 +80,20 @@ flowchart LR
 
 ## Quick Start
 
-### Option 1 — Docker (Pre-built GHCR Image — Recommended for 24/7 Linux/VPS)
+### Option 1 — Docker Compose via GHCR (No `git clone` Needed — Recommended for 24/7 VPS)
 
-No Rust compiler required. Works on both **`amd64`** and **`arm64`** (Ubuntu 24.04 / 26.04, Debian, etc.):
+Works out of the box on **`amd64`** and **`arm64`** (Ubuntu 24.04 / 26.04, Debian, etc.) with zero Rust compilation on your server:
 
 ```bash
-# 1. Clone the repository and enter the directory
-git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
-cd Rusty-Music-Bot
+# 1. Create a folder and download docker-compose.yml + .env.example
+mkdir -p rusty-music-bot && cd rusty-music-bot
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
 
-# 2. Create your .env config and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
-cp .env.example .env
+# 2. Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
 nano .env
 
-# 3. Pull the pre-built image from GHCR and start 24/7 in the background
+# 3. Pull the pre-built multi-arch image and start 24/7 in the background
 docker compose pull
 docker compose up -d
 
@@ -101,14 +101,7 @@ docker compose up -d
 curl http://127.0.0.1:8080/health
 ```
 
-> **Want to build locally from source instead?** Replace step 3 with `docker compose up -d --build`.  
-> **Want to run without cloning?** Download `.env.example` as `.env` and run:
-> ```bash
-> mkdir -p data cache logs
-> docker run -d --name dc-bot --restart unless-stopped --env-file .env \
->   -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
->   ghcr.io/zenalghi/rusty-music-bot:latest
-> ```
+> **Tip:** To update to the latest release later, simply run `docker compose pull && docker compose up -d`. *(If the GHCR package is still Private, set it to Public in GitHub Packages or run `docker login ghcr.io` first.)*
 
 ### Option 2 — Windows (Native from Source)
 
@@ -127,9 +120,9 @@ notepad .env
 .\scripts\start-windows.ps1
 ```
 
-### Option 3 — Linux Server Native (`systemd`)
+### Option 3 — Linux (`systemd`) or Local Docker Build
 
-A ready-to-use service unit is provided at [`deploy/dc-bot.service`](./deploy/dc-bot.service). See **[docs/setup-guide.md](./docs/setup-guide.md)** for full step-by-step instructions.
+See **[docs/setup-guide.md](./docs/setup-guide.md)** for full instructions on running natively via [`deploy/dc-bot.service`](./deploy/dc-bot.service) or building locally from source (`docker compose up -d --build`).
 
 ---
 
