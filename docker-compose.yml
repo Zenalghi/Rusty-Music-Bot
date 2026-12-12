@@ -1,10 +1,10 @@
 services:
-  dc-bot:
+  rusty-music-bot:
     image: ghcr.io/zenalghi/rusty-music-bot:latest
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: dc-bot
+    container_name: rusty-music-bot
     restart: unless-stopped
     env_file:
       - .env
