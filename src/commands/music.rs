@@ -267,19 +267,33 @@ pub async fn pause(ctx: Context<'_>) -> Result<(), Error> {
         return Ok(());
     };
     let player = ctx.data().guild_player(caller.guild_id);
-    let mut st = player.lock().await;
-    if let Some(active) = st.current.as_mut() {
-        if !active.is_paused {
-            let _ = active.handle.pause();
-            active.paused_elapsed += active.started_at.elapsed();
-            active.is_paused = true;
-            active.pause_started = Some(Instant::now());
-            ctx.say("⏸ Paused playback.").await?;
+    let paused_now = {
+        let mut st = player.lock().await;
+        if let Some(active) = st.current.as_mut() {
+            if !active.is_paused {
+                let _ = active.handle.pause();
+                active.paused_elapsed += active.started_at.elapsed();
+                active.is_paused = true;
+                active.pause_started = Some(Instant::now());
+                Some(true)
+            } else {
+                Some(false)
+            }
         } else {
+            None
+        }
+    };
+    match paused_now {
+        Some(true) => {
+            ctx.data().sync_presence().await;
+            ctx.say("⏸ Paused playback.").await?;
+        }
+        Some(false) => {
             ctx.say("Playback is already paused.").await?;
         }
-    } else {
-        send_transient_error(ctx, "Nothing is currently playing.").await?;
+        None => {
+            send_transient_error(ctx, "Nothing is currently playing.").await?;
+        }
     }
     Ok(())
 }
@@ -291,19 +305,33 @@ pub async fn resume(ctx: Context<'_>) -> Result<(), Error> {
         return Ok(());
     };
     let player = ctx.data().guild_player(caller.guild_id);
-    let mut st = player.lock().await;
-    if let Some(active) = st.current.as_mut() {
-        if active.is_paused {
-            let _ = active.handle.play();
-            active.started_at = Instant::now();
-            active.is_paused = false;
-            active.pause_started = None;
-            ctx.say("▶ Resumed playback.").await?;
+    let resumed_now = {
+        let mut st = player.lock().await;
+        if let Some(active) = st.current.as_mut() {
+            if active.is_paused {
+                let _ = active.handle.play();
+                active.started_at = Instant::now();
+                active.is_paused = false;
+                active.pause_started = None;
+                Some(true)
+            } else {
+                Some(false)
+            }
         } else {
+            None
+        }
+    };
+    match resumed_now {
+        Some(true) => {
+            ctx.data().sync_presence().await;
+            ctx.say("▶ Resumed playback.").await?;
+        }
+        Some(false) => {
             ctx.say("Playback is already running.").await?;
         }
-    } else {
-        send_transient_error(ctx, "Nothing is currently playing.").await?;
+        None => {
+            send_transient_error(ctx, "Nothing is currently playing.").await?;
+        }
     }
     Ok(())
 }
@@ -357,6 +385,7 @@ pub async fn stop(ctx: Context<'_>) -> Result<(), Error> {
         ctx.say("⏹ Stopped playback and left the voice channel.")
             .await?;
     } else {
+        state.sync_presence().await;
         ctx.say(match caller.lang {
             Lang::En => "⏹ Stopped playback and cleared the queue (staying 24/7 in voice).",
             Lang::Id => "⏹ Musik dihentikan dan antrian dibersihkan (tetap stay 24/7 di voice).",

@@ -16,6 +16,7 @@ use serenity::all::{
     MessageId, OnlineStatus, UserId, VoiceState,
 };
 use serenity::async_trait;
+use serenity::gateway::ShardMessenger;
 use serenity::prelude::Context as SerenityContext;
 use songbird::driver::Bitrate;
 use songbird::input::{File as SongbirdFile, Input, YoutubeDl};
@@ -28,7 +29,7 @@ use tokio::sync::Mutex;
 use crate::config::Config;
 use crate::health::{notify_owner_error, HealthState};
 use crate::i18n::Lang;
-use crate::media::parser::{ytdlp_base_args, ytdlp_extract_radio_mix};
+use crate::media::parser::{extract_youtube_video_id, ytdlp_base_args, ytdlp_extract_radio_mix};
 use crate::media::{AudioCache, MediaResolver, ResolvedMedia, TrackRequest};
 use crate::rbac::{self, AccessDecision};
 use crate::storage::{GuildSettings, Store, VoiceSessionRecord};
@@ -165,6 +166,7 @@ pub struct AppState {
     pub players: DashMap<GuildId, Arc<Mutex<GuildPlayerState>>>,
     pub songbird: Arc<Mutex<Option<Arc<Songbird>>>>,
     pub discord_http: Arc<Mutex<Option<Arc<Http>>>>,
+    pub shard: Arc<Mutex<Option<ShardMessenger>>>,
     ytdlp_bin: &'static str,
 }
 
@@ -195,7 +197,44 @@ impl AppState {
             players: DashMap::new(),
             songbird: Arc::new(Mutex::new(None)),
             discord_http: Arc::new(Mutex::new(None)),
+            shard: Arc::new(Mutex::new(None)),
             ytdlp_bin,
+        }
+    }
+
+    /// Synchronize Discord presence strictly between **Streaming** (when actively playing) and **Idle** (otherwise).
+    pub async fn sync_presence(&self) {
+        let Some(shard) = self.shard.lock().await.clone() else {
+            return;
+        };
+
+        let mut active_track: Option<TrackRequest> = None;
+        for entry in &self.players {
+            if let Ok(st) = entry.value().try_lock() {
+                if let Some(active) = &st.current {
+                    if !active.track.is_ambient && !active.is_paused {
+                        active_track = Some(active.track.clone());
+                        break;
+                    }
+                }
+            }
+        }
+
+        match active_track {
+            Some(track) => {
+                let url = streaming_url_for(&track);
+                let activity = ActivityData::streaming(&track.title, url)
+                    .unwrap_or_else(|_| ActivityData::listening(&track.title));
+                shard.set_presence(Some(activity), OnlineStatus::Online);
+            }
+            None => {
+                shard.set_presence(
+                    Some(ActivityData::listening(Lang::idle_presence_text(
+                        &self.config.bot_prefix,
+                    ))),
+                    OnlineStatus::Idle,
+                );
+            }
         }
     }
 
@@ -493,10 +532,11 @@ impl AppState {
         }
 
         if !track.is_ambient {
-            ctx.set_presence(
-                Some(ActivityData::listening(&track.title)),
-                OnlineStatus::Online,
-            );
+            self.sync_presence().await;
+        }
+
+        if !track.is_ambient {
+            self.sync_presence().await;
         }
 
         if !track.is_ambient && settings.announce_enabled {
@@ -891,6 +931,7 @@ impl AppState {
                     }
                     self.spawn_idle_ambient_timer(http, manager, guild_id, idle_gen);
                 }
+                self.sync_presence().await;
             }
         }
     }
@@ -1043,6 +1084,10 @@ impl AppState {
             }
         }
 
+        if !track.is_ambient {
+            self.sync_presence().await;
+        }
+
         if !track.is_ambient && settings.announce_enabled {
             if let Some((prev_ch, prev_msg)) = old_np_msg {
                 let _ = prev_ch.delete_message(http, prev_msg).await;
@@ -1098,6 +1143,7 @@ impl AppState {
             .context("removing songbird call")?;
         let _ = self.store.clear_voice_session(guild_id);
         self.refresh_health_vc_count();
+        self.sync_presence().await;
         Ok(())
     }
 
@@ -1223,6 +1269,7 @@ impl AppState {
                     }
                     let _ = self.store.clear_voice_session(guild_id);
                     self.refresh_health_vc_count();
+                    self.sync_presence().await;
                     let lang = self
                         .settings(guild_id)
                         .map(|s| s.language)
@@ -1388,6 +1435,7 @@ impl AppState {
                     settings.language,
                 )
                 .await;
+                self.sync_presence().await;
             }
             ui::BTN_SKIP => {
                 let (handle_opt, gen) = {
@@ -1416,6 +1464,8 @@ impl AppState {
                     if let Some(manager) = songbird::get(ctx).await {
                         let _ = self.leave_voice(&manager, guild_id).await;
                     }
+                } else {
+                    self.sync_presence().await;
                 }
             }
             ui::BTN_LOOP => {
@@ -1430,6 +1480,7 @@ impl AppState {
                     settings.language,
                 )
                 .await;
+                self.sync_presence().await;
             }
             ui::BTN_SHUFFLE => {
                 let seed_to_fill = {
@@ -1543,6 +1594,16 @@ pub enum EnqueueOutcome {
 
 enum Advance {
     Play(TrackRequest),
+}
+
+/// Return a Discord-accepted streaming URL (YouTube URL directly, or Twitch fallback for Spotify tracks).
+#[must_use]
+pub fn streaming_url_for(track: &TrackRequest) -> &str {
+    if extract_youtube_video_id(&track.display_url).is_some() {
+        &track.display_url
+    } else {
+        "https://www.twitch.tv/rustymusicbot"
+    }
 }
 
 async fn remaining_len_hint(player_lock: &Arc<Mutex<GuildPlayerState>>) -> usize {
@@ -1682,5 +1743,33 @@ mod tests {
         assert_eq!(LoopMode::Off.next(), LoopMode::Track);
         assert_eq!(LoopMode::Track.next(), LoopMode::Queue);
         assert_eq!(LoopMode::Queue.next(), LoopMode::Off);
+    }
+
+    #[test]
+    fn streaming_url_uses_youtube_or_twitch_fallback() {
+        let yt = TrackRequest {
+            title: "Song".into(),
+            display_url: "https://www.youtube.com/watch?v=dc6SSu5pnHw".into(),
+            play_query: "https://www.youtube.com/watch?v=dc6SSu5pnHw".into(),
+            duration: None,
+            thumbnail_url: None,
+            requester_id: UserId::new(1),
+            requester_tag: "u".into(),
+            is_live: false,
+            is_ambient: false,
+        };
+        assert_eq!(
+            streaming_url_for(&yt),
+            "https://www.youtube.com/watch?v=dc6SSu5pnHw"
+        );
+
+        let sp = TrackRequest {
+            display_url: "https://open.spotify.com/track/3frZl6bno6us1TLjr6PZ4h".into(),
+            ..yt
+        };
+        assert_eq!(
+            streaming_url_for(&sp),
+            "https://www.twitch.tv/rustymusicbot"
+        );
     }
 }

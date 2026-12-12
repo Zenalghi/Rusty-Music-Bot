@@ -15,12 +15,11 @@ use std::time::Duration;
 
 use anyhow::Result;
 use poise::serenity_prelude as serenity;
-use serenity::all::{ActivityData, FullEvent, GatewayIntents, Interaction, OnlineStatus};
+use serenity::all::{FullEvent, GatewayIntents, Interaction};
 use songbird::SerenityInit;
 
 use crate::config::Config;
 use crate::health::{init_logging, notify_owner_error, spawn_health_server, HealthState};
-use crate::i18n::Lang;
 use crate::player::AppState;
 use crate::storage::Store;
 
@@ -68,14 +67,10 @@ async fn main() -> Result<()> {
 
                 *state.discord_http.lock().await = Some(ctx.http.clone());
                 *state.songbird.lock().await = songbird::get(ctx).await;
+                *state.shard.lock().await = Some(ctx.shard.clone());
                 state.health.discord_ready.store(true, Ordering::Relaxed);
 
-                ctx.set_presence(
-                    Some(ActivityData::listening(Lang::idle_presence_text(
-                        &state.config.bot_prefix,
-                    ))),
-                    OnlineStatus::Online,
-                );
+                state.sync_presence().await;
 
                 // Auto-rejoin 24/7 voice sessions that were active before restart.
                 let state_restore = Arc::clone(&state);
@@ -84,8 +79,8 @@ async fn main() -> Result<()> {
                     state_restore.restore_sessions_on_ready(&ctx_clone).await;
                 });
 
-                // Rotate Rich Presence when idle so the bot status stays lively.
-                spawn_presence_rotator(ctx.clone(), Arc::clone(&state));
+                // Rotate Rich Presence text periodically while staying Idle when not playing.
+                spawn_presence_rotator(Arc::clone(&state));
 
                 Ok(state)
             })
@@ -162,30 +157,12 @@ async fn on_framework_error(error: poise::FrameworkError<'_, Arc<AppState>, anyh
     }
 }
 
-fn spawn_presence_rotator(ctx: serenity::Context, state: Arc<AppState>) {
+fn spawn_presence_rotator(state: Arc<AppState>) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(120));
         loop {
             interval.tick().await;
-            let mut any_playing = false;
-            for entry in &state.players {
-                if let Ok(st) = entry.value().try_lock() {
-                    if let Some(active) = &st.current {
-                        if !active.track.is_ambient {
-                            any_playing = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if !any_playing {
-                ctx.set_presence(
-                    Some(ActivityData::listening(Lang::idle_presence_text(
-                        &state.config.bot_prefix,
-                    ))),
-                    OnlineStatus::Online,
-                );
-            }
+            state.sync_presence().await;
         }
     });
 }
