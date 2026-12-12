@@ -80,44 +80,61 @@ Bot ini memakai mode **Hybrid** untuk Spotify:
 ## 5. Menjalankan di Windows (Native)
 
 ### Prasyarat
-- **Rust (`rustup` / `cargo`)**, **FFmpeg**, dan **`yt-dlp`** sudah terpasang di PATH.
-- Jika belum terpasang, Anda dapat menginstalnya via `winget`:
+- **Git**, **Rust (`rustup` / `cargo`)**, **FFmpeg**, dan **`yt-dlp`** sudah terpasang di `PATH`.
+- Jika belum terpasang, instal cepat via `winget`:
   ```powershell
-  winget install Rustlang.Rustup yt-dlp.yt-dlp Gyan.FFmpeg
-  ```
-- Salin `.env.example` menjadi `.env` dan isi `DISCORD_TOKEN`:
-  ```powershell
-  Copy-Item .env.example .env
+  winget install Git.Git Rustlang.Rustup yt-dlp.yt-dlp Gyan.FFmpeg
   ```
 
-### Menjalankan Bot
-Jalankan salah satu:
-- Klik dua kali `scripts\start-windows.bat`, **atau**
-- Lewat PowerShell:
-  ```powershell
-  .\scripts\start-windows.ps1
-  ```
-- Atau langsung:
-  ```powershell
-  cargo run --release
-  ```
+### Clone, Konfigurasi & Jalankan
+```powershell
+# 1. Clone repository
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
+
+# 2. Salin .env.example menjadi .env dan isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+Copy-Item .env.example .env
+notepad .env
+
+# 3. Build & jalankan (atau klik dua kali scripts\start-windows.bat)
+.\scripts\start-windows.ps1
+```
 
 ---
 
 ## 6. Menjalankan di Docker (Lokal atau VPS Linux)
 
-Cocok untuk menyala **24/7** dengan `restart: unless-stopped`, memory limit `256m`, dan healthcheck otomatis.
+Cocok untuk menyala **24/7** dengan `restart: unless-stopped`, memory limit `256m`, dan healthcheck otomatis. Berjalan di Ubuntu 24.04 / 26.04 (`amd64` dan `arm64`).
 
+### Cara A — Clone & Docker Compose (Pull Image Siap Pakai dari GHCR)
 ```bash
-cp .env.example .env
-# Edit .env dan masukkan DISCORD_TOKEN
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-docker compose up -d --build
+cp .env.example .env
+nano .env   # Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker compose pull
+docker compose up -d
+```
+*(Jika ingin build sendiri dari source lokal, ganti perintah di atas dengan `docker compose up -d --build`.)*
+
+### Cara B — Pull Langsung dari GHCR Tanpa `git clone`
+```bash
+mkdir -p rusty-music-bot/data rusty-music-bot/cache rusty-music-bot/logs
+cd rusty-music-bot
+
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
+nano .env   # Isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker run -d --name dc-bot --restart unless-stopped --env-file .env \
+  -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
+  ghcr.io/zenalghi/rusty-music-bot:latest
 ```
 
 Cek log & status kesehatan:
 ```bash
-docker compose logs -f
+docker compose logs -f   # atau: docker logs -f dc-bot
 curl http://127.0.0.1:8080/health
 ```
 
@@ -125,18 +142,25 @@ curl http://127.0.0.1:8080/health
 
 ## 7. Menjalankan di Linux Server Native (`systemd`)
 
-1. Build binary release (di server atau lewat CI):
+1. Instal dependency build & runtime di Ubuntu 24.04 / 26.04 / Debian:
    ```bash
-   cargo build --release
-   ```
-2. Install runtime dependencies di Ubuntu/Debian:
-   ```bash
-   sudo apt update && sudo apt install -y ffmpeg libopus0 python3 curl
+   sudo apt update && sudo apt install -y git cmake pkg-config libopus-dev ffmpeg libopus0 python3 curl
    sudo curl -fSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
    sudo chmod a+rx /usr/local/bin/yt-dlp
    ```
+2. Clone dan build binary release (memerlukan Rust `rustup`):
+   ```bash
+   git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+   cd Rusty-Music-Bot
+   cargo build --release
+   ```
 3. Siapkan direktori `/opt/dc-bot`, salin binary `target/release/dc-bot` dan file `.env` ke sana, lalu aktifkan service:
    ```bash
+   sudo mkdir -p /opt/dc-bot
+   sudo cp target/release/dc-bot /opt/dc-bot/
+   sudo cp .env.example /opt/dc-bot/.env
+   sudo nano /opt/dc-bot/.env   # Isi DISCORD_TOKEN
+
    sudo useradd -r -s /bin/false dcbot
    sudo chown -R dcbot:dcbot /opt/dc-bot
    sudo cp deploy/dc-bot.service /etc/systemd/system/dc-bot.service

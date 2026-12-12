@@ -1,5 +1,6 @@
 services:
   dc-bot:
+    image: ghcr.io/zenalghi/rusty-music-bot:latest
     build:
       context: .
       dockerfile: Dockerfile

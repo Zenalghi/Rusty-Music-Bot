@@ -80,29 +80,54 @@ flowchart LR
 
 ## Quick Start
 
-### Opsi 1 — Docker Compose (Direkomendasikan untuk 24/7 di Linux/VPS)
+### Opsi 1 — Docker (Image Siap Pakai dari GHCR — Direkomendasikan untuk 24/7 Linux/VPS)
+
+Tidak perlu compile Rust di server. Mendukung **`amd64`** dan **`arm64`** (Ubuntu 24.04 / 26.04, Debian, dll.):
 
 ```bash
-cp .env.example .env
-# Edit .env dan isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+# 1. Clone repository dan masuk ke foldernya
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-docker compose up -d --build
+# 2. Salin template .env dan isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+cp .env.example .env
+nano .env
+
+# 3. Pull image jadi dari GHCR lalu jalankan 24/7 di background
+docker compose pull
+docker compose up -d
+
+# 4. Cek status kesehatan bot
 curl http://127.0.0.1:8080/health
 ```
 
-### Opsi 2 — Windows (Native)
+> **Ingin build Docker dari source lokal?** Ganti langkah 3 dengan `docker compose up -d --build`.  
+> **Ingin langsung pull GHCR tanpa `git clone`?** Siapkan file `.env` (berisi `DISCORD_TOKEN`) lalu jalankan:
+> ```bash
+> mkdir -p data cache logs
+> docker run -d --name dc-bot --restart unless-stopped --env-file .env \
+>   -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
+>   ghcr.io/zenalghi/rusty-music-bot:latest
+> ```
 
-Prasyarat: **Rust (`rustup`)**, **`yt-dlp`**, dan **`ffmpeg`**.
+### Opsi 2 — Windows (Native dari Source)
+
+Prasyarat: **Git**, **Rust (`rustup`)**, **`yt-dlp`**, dan **`ffmpeg`** (lihat [docs/id/setup-guide.md](./docs/id/setup-guide.md) untuk perintah install via `winget`).
 
 ```powershell
-# 1. Salin konfigurasi dan isi DISCORD_TOKEN
-Copy-Item .env.example .env
+# 1. Clone repository
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-# 2. Build & jalankan (atau klik dua kali scripts\start-windows.bat)
+# 2. Salin konfigurasi dan isi DISCORD_TOKEN (+ BOT_OWNER_ID)
+Copy-Item .env.example .env
+notepad .env
+
+# 3. Build & jalankan (atau klik dua kali scripts\start-windows.bat)
 .\scripts\start-windows.ps1
 ```
 
-### Opsi 3 — Linux Server (`systemd`)
+### Opsi 3 — Linux Server Native (`systemd`)
 
 Unit service siap pakai tersedia di [`deploy/dc-bot.service`](./deploy/dc-bot.service). Lihat langkah instalasi lengkapnya di **[docs/id/setup-guide.md](./docs/id/setup-guide.md)**.
 
@@ -125,7 +150,7 @@ Unit service siap pakai tersedia di [`deploy/dc-bot.service`](./deploy/dc-bot.se
 ## Struktur Proyek
 
 ```text
-dc-bot/
+Rusty-Music-Bot/
 ├── src/
 │   ├── main.rs            # Entrypoint, Poise framework, Songbird init & graceful shutdown
 │   ├── config.rs          # Loader konfigurasi .env (dengan redaksi token pada Debug)

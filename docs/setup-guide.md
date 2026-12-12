@@ -80,44 +80,61 @@ The bot uses a **Hybrid** Spotify resolver:
 ## 5. Running on Windows (Native)
 
 ### Prerequisites
-- **Rust (`rustup` / `cargo`)**, **FFmpeg**, and **`yt-dlp`** available on your `PATH`.
+- **Git**, **Rust (`rustup` / `cargo`)**, **FFmpeg**, and **`yt-dlp`** available on your `PATH`.
 - Install them quickly via `winget`:
   ```powershell
-  winget install Rustlang.Rustup yt-dlp.yt-dlp Gyan.FFmpeg
-  ```
-- Copy `.env.example` to `.env` and fill in `DISCORD_TOKEN`:
-  ```powershell
-  Copy-Item .env.example .env
+  winget install Git.Git Rustlang.Rustup yt-dlp.yt-dlp Gyan.FFmpeg
   ```
 
-### Start the Bot
-Run any of the following:
-- Double-click `scripts\start-windows.bat`, **or**
-- From PowerShell:
-  ```powershell
-  .\scripts\start-windows.ps1
-  ```
-- Or directly:
-  ```powershell
-  cargo run --release
-  ```
+### Clone, Configure & Start
+```powershell
+# 1. Clone the repository
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
+
+# 2. Copy .env.example to .env and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+Copy-Item .env.example .env
+notepad .env
+
+# 3. Build & start (or double-click scripts\start-windows.bat)
+.\scripts\start-windows.ps1
+```
 
 ---
 
 ## 6. Running with Docker (Local or Linux VPS)
 
-Ideal for **24/7** operation with `restart: unless-stopped`, a `256m` memory cap, and built-in healthchecks:
+Ideal for **24/7** operation with `restart: unless-stopped`, a `256m` memory cap, and built-in healthchecks. Works on Ubuntu 24.04 / 26.04 (`amd64` and `arm64`).
 
+### Option A — Clone & Docker Compose (Pulls Pre-built GHCR Image)
 ```bash
-cp .env.example .env
-# Edit .env and fill in DISCORD_TOKEN
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-docker compose up -d --build
+cp .env.example .env
+nano .env   # Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker compose pull
+docker compose up -d
+```
+*(To compile locally instead of pulling from GHCR, run `docker compose up -d --build`.)*
+
+### Option B — Pull GHCR Image Directly Without Cloning
+```bash
+mkdir -p rusty-music-bot/data rusty-music-bot/cache rusty-music-bot/logs
+cd rusty-music-bot
+
+curl -fsSL https://raw.githubusercontent.com/Zenalghi/Rusty-Music-Bot/main/.env.example -o .env
+nano .env   # Fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+
+docker run -d --name dc-bot --restart unless-stopped --env-file .env \
+  -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
+  ghcr.io/zenalghi/rusty-music-bot:latest
 ```
 
 Check logs and health status:
 ```bash
-docker compose logs -f
+docker compose logs -f   # or: docker logs -f dc-bot
 curl http://127.0.0.1:8080/health
 ```
 
@@ -125,18 +142,25 @@ curl http://127.0.0.1:8080/health
 
 ## 7. Running Natively on Linux (`systemd`)
 
-1. Build the release binary (on the server or via CI):
+1. Install build & runtime dependencies on Ubuntu 24.04 / 26.04 / Debian:
    ```bash
-   cargo build --release
-   ```
-2. Install runtime dependencies on Ubuntu/Debian:
-   ```bash
-   sudo apt update && sudo apt install -y ffmpeg libopus0 python3 curl
+   sudo apt update && sudo apt install -y git cmake pkg-config libopus-dev ffmpeg libopus0 python3 curl
    sudo curl -fSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
    sudo chmod a+rx /usr/local/bin/yt-dlp
    ```
+2. Clone and build the release binary (requires Rust `rustup`):
+   ```bash
+   git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+   cd Rusty-Music-Bot
+   cargo build --release
+   ```
 3. Prepare `/opt/dc-bot`, copy `target/release/dc-bot` and `.env` there, and enable the service:
    ```bash
+   sudo mkdir -p /opt/dc-bot
+   sudo cp target/release/dc-bot /opt/dc-bot/
+   sudo cp .env.example /opt/dc-bot/.env
+   sudo nano /opt/dc-bot/.env   # Fill in DISCORD_TOKEN
+
    sudo useradd -r -s /bin/false dcbot
    sudo chown -R dcbot:dcbot /opt/dc-bot
    sudo cp deploy/dc-bot.service /etc/systemd/system/dc-bot.service

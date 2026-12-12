@@ -80,31 +80,56 @@ flowchart LR
 
 ## Quick Start
 
-### Option 1 — Docker Compose (Recommended for 24/7 Linux/VPS)
+### Option 1 — Docker (Pre-built GHCR Image — Recommended for 24/7 Linux/VPS)
+
+No Rust compiler required. Works on both **`amd64`** and **`arm64`** (Ubuntu 24.04 / 26.04, Debian, etc.):
 
 ```bash
-cp .env.example .env
-# Edit .env and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+# 1. Clone the repository and enter the directory
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-docker compose up -d --build
+# 2. Create your .env config and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+cp .env.example .env
+nano .env
+
+# 3. Pull the pre-built image from GHCR and start 24/7 in the background
+docker compose pull
+docker compose up -d
+
+# 4. Verify the health endpoint
 curl http://127.0.0.1:8080/health
 ```
 
-### Option 2 — Windows (Native)
+> **Want to build locally from source instead?** Replace step 3 with `docker compose up -d --build`.  
+> **Want to run without cloning?** Download `.env.example` as `.env` and run:
+> ```bash
+> mkdir -p data cache logs
+> docker run -d --name dc-bot --restart unless-stopped --env-file .env \
+>   -p 8080:8080 -v ./data:/app/data -v ./cache:/app/cache -v ./logs:/app/logs \
+>   ghcr.io/zenalghi/rusty-music-bot:latest
+> ```
 
-Prerequisites: **Rust (`rustup`)**, **`yt-dlp`**, and **`ffmpeg`**.
+### Option 2 — Windows (Native from Source)
+
+Prerequisites: **Git**, **Rust (`rustup`)**, **`yt-dlp`**, and **`ffmpeg`** (see [docs/setup-guide.md](./docs/setup-guide.md) for `winget` install commands).
 
 ```powershell
-# 1. Copy configuration template and set DISCORD_TOKEN
-Copy-Item .env.example .env
+# 1. Clone the repository
+git clone https://github.com/Zenalghi/Rusty-Music-Bot.git
+cd Rusty-Music-Bot
 
-# 2. Build & run (or double-click scripts\start-windows.bat)
+# 2. Create .env and fill in DISCORD_TOKEN (+ BOT_OWNER_ID)
+Copy-Item .env.example .env
+notepad .env
+
+# 3. Build & start (or double-click scripts\start-windows.bat)
 .\scripts\start-windows.ps1
 ```
 
-### Option 3 — Linux Server (`systemd`)
+### Option 3 — Linux Server Native (`systemd`)
 
-A ready-to-use service unit is provided at [`deploy/dc-bot.service`](./deploy/dc-bot.service). See **[docs/setup-guide.md](./docs/setup-guide.md)** for full instructions.
+A ready-to-use service unit is provided at [`deploy/dc-bot.service`](./deploy/dc-bot.service). See **[docs/setup-guide.md](./docs/setup-guide.md)** for full step-by-step instructions.
 
 ---
 
