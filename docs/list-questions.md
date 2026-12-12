@@ -613,7 +613,7 @@
 
 ### 78. Apakah Anda juga ingin file/script pendukung untuk dijalankan tanpa Docker (Windows & Linux native)?
 - [x] A. Ya, buatkan contoh unit file `systemd` untuk Linux dan script start `.ps1`/`.bat` untuk Windows
-- [ ] B. Cukup `README.md` berisi perintah manual (`cargo run --release` / `./dc-bot`)
+- [ ] B. Cukup `README.md` berisi perintah manual (`cargo run --release` / `./rdm-bot`)
 - [ ] C. Hanya fokus ke Docker + perintah dasar Windows
 
 > **Notes / Keterangan:** 
