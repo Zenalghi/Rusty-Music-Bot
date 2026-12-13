@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./assets/ico/waa.png" alt="Rusty Music Bot Logo" width="140" />
+
 # 🎵 Rusty Music Bot — 24/7 Discord Music Bot
 
 **Lightweight • True 24/7 Standby • YouTube & Spotify Hybrid • Smart Radio Shuffle • Role-Based Access Control**
